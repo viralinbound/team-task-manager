@@ -58,7 +58,7 @@ export default function PortalHome() {
           <h2 className="mb-3 text-sm font-semibold">Waiting for your approval</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {approvals.map((c) => (
-              <button key={c.id} onClick={() => setOpenId(c.id)} className="flex items-center gap-4 rounded-2xl border-2 border-brand/30 bg-surface p-3 text-left hover:border-brand">
+              <button key={c.id} onClick={() => setOpenId(c.id)} className="flex min-w-0 items-center gap-4 rounded-2xl border-2 border-brand/30 bg-surface p-3 text-left hover:border-brand">
                 {c.cover ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={c.cover} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
@@ -69,7 +69,7 @@ export default function PortalHome() {
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{c.title}</span>
-                  <span className="text-xs text-muted">
+                  <span className="block truncate text-xs text-muted">
                     {boardById(c.boardId)?.name} · from {userById(c.assigneeIds[0])?.name.split(" ")[0] ?? "the team"}
                   </span>
                 </span>

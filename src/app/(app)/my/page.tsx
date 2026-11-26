@@ -76,7 +76,7 @@ export default function MyTasks() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-xl border border-line bg-surface p-1">
+        <div className="scroll-thin flex max-w-full overflow-x-auto rounded-xl border border-line bg-surface p-1">
           {(
             [
               ["mine", `Assigned to me (${mine.length})`],
@@ -86,7 +86,7 @@ export default function MyTasks() {
               ["assigned", `Assigned by me (${byMe.length})`],
             ] as const
           ).map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)} className={cn("rounded-lg px-3 py-1.5 text-xs font-semibold", tab === k ? "bg-ink text-canvas" : "text-ink-soft hover:bg-sunken")}>
+            <button key={k} onClick={() => setTab(k)} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap", tab === k ? "bg-ink text-canvas" : "text-ink-soft hover:bg-sunken")}>
               {l}
             </button>
           ))}
