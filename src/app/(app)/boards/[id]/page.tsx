@@ -11,6 +11,7 @@ import { CardModal } from "@/components/CardModal";
 import { TableView } from "@/components/TableView";
 import { CalendarView } from "@/components/CalendarView";
 import { ProjectTools } from "@/components/ProjectTools";
+import { QuickAdd } from "@/components/QuickAdd";
 import { Avatar, AvatarStack, Empty, Icon } from "@/components/ui";
 
 export default function BoardPage() {
@@ -34,6 +35,7 @@ function BoardInner() {
   const [label, setLabel] = useState<string>("");
   const [due, setDue] = useState<"" | "overdue" | "week">("");
   const [showArchive, setShowArchive] = useState(false);
+  const [quickAdd, setQuickAdd] = useState(false);
 
   const board = boardById(id);
   if (!board || !visibleBoards.some((b) => b.id === id)) {
@@ -159,6 +161,11 @@ function BoardInner() {
               {requests.length} new client request{requests.length > 1 ? "s" : ""}
             </span>
           )}
+          {(s.me.role === "admin" || s.me.role === "member") && (
+            <button onClick={() => setQuickAdd(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand px-2.5 text-xs font-semibold text-white hover:bg-brand-strong">
+              <Icon name="sparkle" size={14} /> AI quick-add
+            </button>
+          )}
           {(s.me.role === "admin" || s.me.role === "member") && <ProjectTools board={board} />}
           <FilterBtn on={showArchive} onClick={() => setShowArchive((v) => !v)}>
             <Icon name="archive" size={14} /> Archive ({archived.length})
@@ -190,6 +197,7 @@ function BoardInner() {
       {view === "table" && <TableView cards={visibleCards} onOpen={open} canEdit={s.me.role !== "viewer"} boardId={board.id} />}
       {view === "calendar" && <CalendarView cards={visibleCards} onOpen={open} />}
       <CardModal cardId={openId} onClose={() => open(null)} />
+      {quickAdd && <QuickAdd board={board} onClose={() => setQuickAdd(false)} />}
     </div>
   );
 }
