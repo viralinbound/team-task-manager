@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useHelpers, useStore } from "@/lib/store";
 import { cn } from "@/lib/format";
 import { Button, Icon, Panel } from "./ui";
+import { tr } from "@/lib/i18n";
 
 type Risk = { level: "high" | "medium" | "low"; about: string; title: string; why: string; action: string };
 
@@ -75,7 +76,7 @@ export function RiskCheck() {
 
   return (
     <Panel
-      title="AI risk check"
+      title={tr("AI risk check")}
       action={
         <Button size="sm" variant="outline" onClick={run} disabled={busy}>
           <Icon name={busy ? "clock" : "sparkle"} size={14} /> {busy ? "Checking…" : result ? "Check again" : "Run check"}
@@ -83,12 +84,12 @@ export function RiskCheck() {
       }
     >
       <div className="space-y-3 p-5">
-        {!result && !error && <p className="text-sm text-muted">Claude reads a summary of every active project and person (counts and dates only, no task text) and lists what is most likely to slip in the next two weeks, with a next step for each.</p>}
+        {!result && !error && <p className="text-sm text-muted">{tr("Claude reads a summary of every active project and person (counts and dates only, no task text) and lists what is most likely to slip in the next two weeks, with a next step for each.")}</p>}
         {error && <p className="rounded-lg bg-urgent-soft px-3 py-2 text-sm text-urgent">{error}</p>}
         {result && (
           <>
             <p className="text-sm">{result.summary}</p>
-            {result.risks.length === 0 && <p className="text-sm text-ok">No risks found. Everything looks on track.</p>}
+            {result.risks.length === 0 && <p className="text-sm text-ok">{tr("No risks found. Everything looks on track.")}</p>}
             <ul className="space-y-2">
               {result.risks.map((r, i) => (
                 <li key={i} className="rounded-xl border border-line p-3">
@@ -100,7 +101,7 @@ export function RiskCheck() {
                     <b className="text-ink-soft">{r.about}:</b> {r.why}
                   </p>
                   <p className="mt-1.5 text-xs">
-                    <span className="font-semibold text-brand">Do:</span> {r.action}
+                    <span className="font-semibold text-brand">{tr("Do:")}</span> {r.action}
                   </p>
                 </li>
               ))}

@@ -5,9 +5,10 @@ import { useMemo } from "react";
 import { useHelpers, useStore } from "@/lib/store";
 import type { Card } from "@/lib/types";
 import { Button, Icon, Progress } from "./ui";
+import { loc, tr } from "@/lib/i18n";
 
 const DAY = 86_400_000;
-const fmt = (d: Date | string) => new Date(typeof d === "string" && d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const fmt = (d: Date | string) => new Date(typeof d === "string" && d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString(loc(), { day: "numeric", month: "short" });
 
 /**
  * Weekly progress report for one client: what was finished, what's in progress,
@@ -40,7 +41,7 @@ export function ClientReport({ clientId, portal }: { clientId: string; portal?: 
     return { b, total: cards.length, done: done.length, doneWeek, waiting, doing, upcoming, late, requests };
   });
 
-  if (!client) return <p className="text-sm text-muted">Client not found.</p>;
+  if (!client) return <p className="text-sm text-muted">{tr("Client not found.")}</p>;
   const totals = sections.reduce((t, x) => ({ done: t.done + x.doneWeek.length, waiting: t.waiting + x.waiting.length, upcoming: t.upcoming + x.upcoming.length }), { done: 0, waiting: 0, upcoming: 0 });
 
   const List = ({ title, items, empty, tone, extra }: { title: string; items: Card[]; empty: string; tone?: string; extra?: (c: Card) => string }) => (
@@ -68,10 +69,10 @@ export function ClientReport({ clientId, portal }: { clientId: string; portal?: 
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex flex-wrap items-end gap-3 print:hidden">
         <Link href={portal ? "/portal" : `/clients/${clientId}`} className="text-xs font-semibold text-brand hover:underline">
-          ← {portal ? "My projects" : client.name}
+          ← {portal ? tr("My projects") : client.name}
         </Link>
         <Button variant="outline" className="ml-auto" onClick={() => window.print()}>
-          <Icon name="download" size={16} /> Print or save as PDF
+          <Icon name="download" size={16} /> {tr("Print or save as PDF")}
         </Button>
       </div>
 
@@ -82,7 +83,7 @@ export function ClientReport({ clientId, portal }: { clientId: string; portal?: 
             <img src={client.image} alt="" className="h-12 w-12 rounded-lg object-cover" />
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-brand uppercase">Weekly report</p>
+            <p className="text-xs font-semibold tracking-wide text-brand uppercase">{tr("Weekly report")}</p>
             <h1 className="font-display text-[28px] leading-tight font-semibold">{client.name}</h1>
             <p className="mt-0.5 text-sm text-muted">
               {fmt(start)} – {fmt(end)} {end.getFullYear()}
@@ -103,7 +104,7 @@ export function ClientReport({ clientId, portal }: { clientId: string; portal?: 
           ))}
         </div>
 
-        {sections.length === 0 && <p className="py-6 text-center text-sm text-muted">No active projects.</p>}
+        {sections.length === 0 && <p className="py-6 text-center text-sm text-muted">{tr("No active projects.")}</p>}
 
         <div className="space-y-6">
           {sections.map((x) => (
@@ -116,11 +117,11 @@ export function ClientReport({ clientId, portal }: { clientId: string; portal?: 
                 <Progress value={x.total ? x.done / x.total : 0} className="ml-auto w-28" />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <List title="Finished this week" items={x.doneWeek} empty="Nothing finished this week." tone="text-ok" />
-                <List title="In progress" items={x.doing} empty="Nothing in progress right now." />
-                <List title="Waiting for your approval" items={x.waiting} empty="Nothing waiting on you." tone={x.waiting.length ? "text-high" : undefined} />
-                <List title="Coming up" items={x.upcoming} empty="Nothing due in the next 2 weeks." extra={(c) => `due ${fmt(c.due!)}`} />
-                {x.late.length > 0 && <List title="Running late" items={x.late} empty="" tone="text-urgent" extra={(c) => `was due ${fmt(c.due!)}`} />}
+                <List title={tr("Finished this week")} items={x.doneWeek} empty="Nothing finished this week." tone="text-ok" />
+                <List title={tr("In progress")} items={x.doing} empty="Nothing in progress right now." />
+                <List title={tr("Waiting for your approval")} items={x.waiting} empty="Nothing waiting on you." tone={x.waiting.length ? "text-high" : undefined} />
+                <List title={tr("Coming up")} items={x.upcoming} empty="Nothing due in the next 2 weeks." extra={(c) => `due ${fmt(c.due!)}`} />
+                {x.late.length > 0 && <List title={tr("Running late")} items={x.late} empty="" tone="text-urgent" extra={(c) => `was due ${fmt(c.due!)}`} />}
               </div>
               {x.requests.length > 0 && (
                 <p className="mt-3 text-xs text-muted">
@@ -131,7 +132,7 @@ export function ClientReport({ clientId, portal }: { clientId: string; portal?: 
           ))}
         </div>
 
-        <footer className="mt-8 border-t border-line pt-4 text-[11px] text-faint">Prepared {end.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} from Workboard.</footer>
+        <footer className="mt-8 border-t border-line pt-4 text-[11px] text-faint">Prepared {end.toLocaleDateString(loc(), { day: "numeric", month: "long", year: "numeric" })} from Workboard.</footer>
       </article>
     </div>
   );

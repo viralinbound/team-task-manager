@@ -7,6 +7,7 @@ import { cn, dueState, PRIORITY } from "@/lib/format";
 import { CardModal } from "@/components/CardModal";
 import { CalendarView } from "@/components/CalendarView";
 import { AvatarStack, Button, Chip, DueChip, Empty, Icon, PageHeader, PriorityPill } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 const GROUPS = [
   { key: "overdue", label: "Overdue", tone: "text-urgent" },
@@ -44,7 +45,7 @@ export default function MyTasks() {
           <span className="min-w-0 flex-1 basis-60">
             <span className="block truncate text-sm font-medium text-ink">{c.title}</span>
             <span className="block truncate text-xs text-muted">
-              {clientById(b?.clientId)?.name ?? "Internal"} · {b?.name}
+              {clientById(b?.clientId)?.name ?? tr("Internal")} · {b?.name}
             </span>
           </span>
           {extra}
@@ -59,7 +60,7 @@ export default function MyTasks() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader eyebrow="My dashboard" title="My tasks" sub="Everything assigned to you, across every project." />
+      <PageHeader eyebrow={tr("My dashboard")} title={tr("My tasks")} sub={tr("Everything assigned to you, across every project.")} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -70,7 +71,7 @@ export default function MyTasks() {
         ].map((x) => (
           <div key={x.l} className="rounded-2xl border border-line bg-surface px-4 py-3.5">
             <p className={cn("font-display text-[28px] leading-none font-semibold", x.c)}>{x.n}</p>
-            <p className="mt-1.5 text-xs font-medium text-muted">{x.l}</p>
+            <p className="mt-1.5 text-xs font-medium text-muted">{tr(x.l)}</p>
           </div>
         ))}
       </div>
@@ -79,11 +80,11 @@ export default function MyTasks() {
         <div className="scroll-thin flex max-w-full overflow-x-auto rounded-xl border border-line bg-surface p-1">
           {(
             [
-              ["mine", `Assigned to me (${mine.length})`],
-              ["subtasks", `Subtasks (${subtasks.length})`],
-              ["calendar", "Calendar"],
-              ["claim", `Team tasks to claim (${claim.length})`],
-              ["assigned", `Assigned by me (${byMe.length})`],
+              ["mine", tr("Assigned to me ({n})", { n: mine.length })],
+              ["subtasks", tr("Subtasks ({n})", { n: subtasks.length })],
+              ["calendar", tr("Calendar")],
+              ["claim", tr("Team tasks to claim ({n})", { n: claim.length })],
+              ["assigned", tr("Assigned by me ({n})", { n: byMe.length })],
             ] as const
           ).map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap", tab === k ? "bg-ink text-canvas" : "text-ink-soft hover:bg-sunken")}>
@@ -92,7 +93,7 @@ export default function MyTasks() {
           ))}
         </div>
         <select value={client} onChange={(e) => setClient(e.target.value)} className="ml-auto h-9 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-ink-soft">
-          <option value="">All clients</option>
+          <option value="">{tr("All clients")}</option>
           {s.clients.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -103,7 +104,7 @@ export default function MyTasks() {
 
       {tab === "mine" &&
         (mine.length === 0 ? (
-          <Empty title="Nothing on your plate" sub="When someone assigns you a task it shows up here." />
+          <Empty title={tr("Nothing on your plate")} sub={tr("When someone assigns you a task it shows up here.")} />
         ) : (
           <div className="space-y-5">
             {GROUPS.map((g) => {
@@ -112,7 +113,7 @@ export default function MyTasks() {
               return (
                 <section key={g.key} className="overflow-hidden rounded-2xl border border-line bg-surface">
                   <h2 className={cn("border-b border-line px-5 py-2.5 text-xs font-semibold tracking-wide uppercase", g.tone)}>
-                    {g.label} <span className="text-faint">· {items.length}</span>
+                    {tr(g.label)} <span className="text-faint">· {items.length}</span>
                   </h2>
                   <ul className="divide-y divide-line">
                     {items.map((c) => (
@@ -127,7 +128,7 @@ export default function MyTasks() {
 
       {tab === "subtasks" &&
         (subtasks.length === 0 ? (
-          <Empty title="No subtasks for you" sub="When someone gives you a step inside a task, it shows up here." />
+          <Empty title={tr("No subtasks for you")} sub={tr("When someone gives you a step inside a task, it shows up here.")} />
         ) : (
           <section className="overflow-hidden rounded-2xl border border-line bg-surface">
             <ul className="divide-y divide-line">
@@ -151,7 +152,7 @@ export default function MyTasks() {
 
       {tab === "claim" &&
         (claim.length === 0 ? (
-          <Empty title="No team tasks waiting" sub="Tasks given to your whole team appear here until someone claims them." />
+          <Empty title={tr("No team tasks waiting")} sub={tr("Tasks given to your whole team appear here until someone claims them.")} />
         ) : (
           <section className="overflow-hidden rounded-2xl border border-line bg-surface">
             <ul className="divide-y divide-line">
@@ -163,7 +164,7 @@ export default function MyTasks() {
                   </button>
                   <DueChip due={c.due} compact />
                   <Button size="sm" onClick={() => s.claim(c.id)}>
-                    Claim
+                    {tr("Claim")}
                   </Button>
                 </li>
               ))}
@@ -173,7 +174,7 @@ export default function MyTasks() {
 
       {tab === "assigned" &&
         (byMe.length === 0 ? (
-          <Empty title="You haven't assigned anything yet" />
+          <Empty title={tr("You haven't assigned anything yet")} />
         ) : (
           <section className="overflow-hidden rounded-2xl border border-line bg-surface">
             <ul className="divide-y divide-line">

@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import type { Priority } from "@/lib/types";
 import { cn, PRIORITY } from "@/lib/format";
 import { Button, Field, Icon, inputCls, PageHeader } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 export default function NewRequest() {
   const s = useStore();
@@ -26,11 +27,11 @@ export default function NewRequest() {
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-ok-soft text-ok">
           <Icon name="check" size={26} />
         </span>
-        <h1 className="mt-5 font-display text-3xl font-semibold">Request sent</h1>
+        <h1 className="mt-5 font-display text-3xl font-semibold">{tr("Request sent")}</h1>
         <p className="mt-2 text-sm text-muted">The team has been notified. You&apos;ll get an update when it&apos;s accepted, started and finished.</p>
         <div className="mt-6 flex justify-center gap-2">
           <Link href="/portal">
-            <Button>Back to my projects</Button>
+            <Button>{tr("Back to my projects")}</Button>
           </Link>
           <Button
             variant="outline"
@@ -41,7 +42,7 @@ export default function NewRequest() {
               setFiles([]);
             }}
           >
-            Send another
+            {tr("Send another")}
           </Button>
         </div>
       </div>
@@ -50,7 +51,7 @@ export default function NewRequest() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader eyebrow="Client portal" title="New request" sub="Tell the team what you need. They'll review it and assign it." />
+      <PageHeader eyebrow={tr("Client portal")} title={tr("New request")} sub={tr("Tell the team what you need. They'll review it and assign it.")} />
       <form
         className="space-y-5 rounded-2xl border border-line bg-surface p-6"
         onSubmit={async (e) => {
@@ -71,7 +72,7 @@ export default function NewRequest() {
           }
         }}
       >
-        <Field label="Project">
+        <Field label={tr("Project")}>
           <select value={boardId} onChange={(e) => setBoardId(e.target.value)} className={inputCls}>
             {boards.map((b) => (
               <option key={b.id} value={b.id}>
@@ -80,14 +81,14 @@ export default function NewRequest() {
             ))}
           </select>
         </Field>
-        <Field label="What do you need?">
+        <Field label={tr("What do you need?")}>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Add our new showroom address to the website" className={inputCls} />
         </Field>
-        <Field label="Details" hint="Links, examples, anything that helps.">
+        <Field label={tr("Details")} hint={tr("Links, examples, anything that helps.")}>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} className={inputCls} />
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="How urgent?">
+          <Field label={tr("How urgent?")}>
             <div className="grid grid-cols-4 gap-1.5">
               {(Object.keys(PRIORITY) as Priority[]).map((p) => (
                 <button type="button" key={p} onClick={() => setPriority(p)} className={cn("rounded-lg border py-2 text-xs font-semibold", priority === p ? `${PRIORITY[p].bg} ${PRIORITY[p].text} border-transparent` : "border-line text-muted")}>
@@ -96,14 +97,14 @@ export default function NewRequest() {
               ))}
             </div>
           </Field>
-          <Field label="Wanted by (optional)">
+          <Field label={tr("Wanted by (optional)")}>
             <input type="date" value={wantedBy} onChange={(e) => setWantedBy(e.target.value)} className={inputCls} />
           </Field>
         </div>
-        <Field label="Files (optional)">
+        <Field label={tr("Files (optional)")}>
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-line-strong px-4 py-6 text-center hover:border-brand">
             <Icon name="clip" className="text-faint" />
-            <span className="mt-2 text-sm font-medium">Click to attach files</span>
+            <span className="mt-2 text-sm font-medium">{tr("Click to attach files")}</span>
             <span className="text-xs text-faint">Images, PDFs, documents · up to 25 MB each</span>
             <input type="file" multiple className="hidden" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
           </label>
@@ -113,7 +114,7 @@ export default function NewRequest() {
         <div className="flex justify-end gap-2 pt-2">
           <Link href="/portal">
             <Button type="button" variant="ghost">
-              Cancel
+              {tr("Cancel")}
             </Button>
           </Link>
           <Button type="submit" disabled={!title.trim() || busy}>

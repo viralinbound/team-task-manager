@@ -4,6 +4,7 @@ import type { Card } from "@/lib/types";
 import { useHelpers } from "@/lib/store";
 import { cn } from "@/lib/format";
 import { AvatarStack, DueChip, Icon, PriorityPill } from "./ui";
+import { tr } from "@/lib/i18n";
 
 export function CardTile({ card, onOpen, dragging, showBoard, client }: { card: Card; onOpen?: () => void; dragging?: boolean; showBoard?: boolean; client?: boolean }) {
   const { userById, labelById, teamById, isDone, boardById } = useHelpers();
@@ -67,7 +68,7 @@ export function CardTile({ card, onOpen, dragging, showBoard, client }: { card: 
           </span>
         )}
         {!card.clientVisible && !client && (
-          <span title="Internal only: hidden from client" className="inline-flex items-center text-faint">
+          <span title={tr("Internal only: hidden from client")} className="inline-flex items-center text-faint">
             <Icon name="lock" size={13} />
           </span>
         )}

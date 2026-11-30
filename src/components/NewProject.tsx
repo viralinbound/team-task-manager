@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { COVER_CHOICES, TEMPLATES } from "@/lib/templates";
 import { cn } from "@/lib/format";
 import { Avatar, Button, Field, Icon, inputCls, Modal } from "./ui";
+import { tr } from "@/lib/i18n";
 
 type Opener = (opts?: { clientId?: string }) => void;
 const Ctx = createContext<Opener>(() => {});
@@ -60,7 +61,7 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
   };
 
   return (
-    <Modal open onClose={onClose} label="New project" width="max-w-3xl">
+    <Modal open onClose={onClose} label={tr("New project")} width="max-w-3xl">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -69,10 +70,10 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
       >
         <div className="flex items-start justify-between border-b border-line px-6 pt-6 pb-4">
           <div>
-            <h2 className="font-display text-2xl font-semibold">New project</h2>
-            <p className="mt-1 text-sm text-muted">Pick a starting point, name it, and choose who works on it.</p>
+            <h2 className="font-display text-2xl font-semibold">{tr("New project")}</h2>
+            <p className="mt-1 text-sm text-muted">{tr("Pick a starting point, name it, and choose who works on it.")}</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-sunken" aria-label="Close">
+          <button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-sunken" aria-label={tr("Close")}>
             <Icon name="x" />
           </button>
         </div>
@@ -80,7 +81,7 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
         <div className="max-h-[68vh] space-y-6 overflow-y-auto px-6 py-6">
           {/* template */}
           <div>
-            <p className="mb-2 text-xs font-semibold text-ink-soft">Start from</p>
+            <p className="mb-2 text-xs font-semibold text-ink-soft">{tr("Start from")}</p>
             <div className="grid gap-2 sm:grid-cols-3">
               {all.map((t) => (
                 <div key={t.id} className="group relative">
@@ -91,7 +92,7 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-semibold">{t.name}</span>
-                      {template === t.id ? <Icon name="check" size={16} className="shrink-0 text-brand" /> : t.saved && <span className="shrink-0 rounded bg-sunken px-1.5 py-px text-[10px] font-semibold text-muted">Saved</span>}
+                      {template === t.id ? <Icon name="check" size={16} className="shrink-0 text-brand" /> : t.saved && <span className="shrink-0 rounded bg-sunken px-1.5 py-px text-[10px] font-semibold text-muted">{tr("Saved")}</span>}
                     </span>
                     <span className="mt-1 block text-xs leading-snug text-muted">{t.blurb}</span>
                   </button>
@@ -113,7 +114,7 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
               ))}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-              <span className="font-semibold text-ink-soft">Lists:</span>
+              <span className="font-semibold text-ink-soft">{tr("Lists:")}</span>
               {tpl.lists.map((l, i) => (
                 <span key={i} className={cn("rounded-md px-2 py-0.5 font-medium", l.kind === "approval" ? "bg-brand-soft text-brand-strong" : l.kind === "requests" ? "bg-high-soft text-high" : "bg-sunken text-ink-soft")}>
                   {l.name}
@@ -126,11 +127,11 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <Field label="Project name">
+              <Field label={tr("Project name")}>
                 <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Website Redesign" className={inputCls} />
               </Field>
             </div>
-            <Field label="Client">
+            <Field label={tr("Client")}>
               <select
                 value={clientId}
                 onChange={(e) => {
@@ -148,26 +149,26 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
               </select>
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Start">
+              <Field label={tr("Start")}>
                 <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
               </Field>
-              <Field label="Deadline">
+              <Field label={tr("Deadline")}>
                 <input type="date" value={dueDate} min={startDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} />
               </Field>
             </div>
             <div className="sm:col-span-2">
-              <Field label="Description (optional)">
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="What is this project about? What does done look like?" className={inputCls} />
+              <Field label={tr("Description (optional)")}>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder={tr("What is this project about? What does done look like?")} className={inputCls} />
               </Field>
             </div>
           </div>
 
           {/* cover */}
           <div>
-            <p className="mb-2 text-xs font-semibold text-ink-soft">Cover photo</p>
+            <p className="mb-2 text-xs font-semibold text-ink-soft">{tr("Cover photo")}</p>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
               {COVER_CHOICES.map((c) => (
-                <button type="button" key={c} onClick={() => setCover(c)} className={cn("relative overflow-hidden rounded-lg ring-offset-2 ring-offset-surface", cover === c && "ring-2 ring-brand")} aria-label="Choose cover">
+                <button type="button" key={c} onClick={() => setCover(c)} className={cn("relative overflow-hidden rounded-lg ring-offset-2 ring-offset-surface", cover === c && "ring-2 ring-brand")} aria-label={tr("Choose cover")}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={c} alt="" className="aspect-[4/3] w-full object-cover" />
                   {cover === c && (
@@ -208,10 +209,10 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
 
         <div className="flex items-center justify-end gap-2 border-t border-line px-6 py-4">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button type="submit" disabled={!name.trim()}>
-            Create project
+            {tr("Create project")}
           </Button>
         </div>
       </form>

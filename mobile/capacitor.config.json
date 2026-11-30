@@ -1,0 +1,15 @@
+{
+  "appId": "com.viralinbound.workboard",
+  "appName": "Workboard",
+  "webDir": "www",
+  "server": {
+    "url": "https://team-task-manager-pied-six.vercel.app",
+    "cleartext": false,
+    "allowNavigation": ["team-task-manager-pied-six.vercel.app", "*.supabase.co"],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#f5f4f0"
+  }
+}

@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import type { Attachment, Card } from "@/lib/types";
 import { Icon } from "./ui";
 import { ProofViewer } from "./ProofViewer";
+import { tr } from "@/lib/i18n";
 
 const isImage = (a: Attachment) => (a.type ?? "").startsWith("image/") || /\.(png|jpe?g|gif|webp|avif)$/i.test(a.name);
 
@@ -80,14 +81,14 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
       className={drag ? "rounded-xl ring-2 ring-brand ring-offset-4" : undefined}
     >
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-xs font-semibold tracking-wide text-faint uppercase">Attachments {card.attachments.length > 0 && `(${card.attachments.length})`}</h3>
+        <h3 className="text-xs font-semibold tracking-wide text-faint uppercase">{tr("Attachments")} {card.attachments.length > 0 && `(${card.attachments.length})`}</h3>
         {canEdit && (
           <span className="flex items-center gap-3">
           <button type="button" onClick={() => setLinking((v) => !v)} className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-            <Icon name="clip" size={14} /> Add link
+            <Icon name="clip" size={14} /> {tr("Add link")}
           </button>
           <button type="button" onClick={() => input.current?.click()} disabled={busy} className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline disabled:opacity-50">
-            <Icon name={busy ? "clock" : "plus"} size={14} /> {busy ? "Uploading…" : "Add file"}
+            <Icon name={busy ? "clock" : "plus"} size={14} /> {busy ? tr("Uploading…") : tr("Add file")}
           </button>
           </span>
         )}
@@ -121,9 +122,9 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
             setLinking(false);
           }}
         >
-          <input autoFocus value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a Google Drive, Docs, Sheets, Figma or Dropbox link" className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm outline-none focus:border-brand" aria-label="Link" />
+          <input autoFocus value={link} onChange={(e) => setLink(e.target.value)} placeholder={tr("Paste a Google Drive, Docs, Sheets, Figma or Dropbox link")} className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm outline-none focus:border-brand" aria-label={tr("Link")} />
           <button type="submit" className="h-9 rounded-lg border border-line px-3 text-xs font-semibold hover:border-brand hover:text-brand">
-            Add
+            {tr("Add")}
           </button>
         </form>
       )}
@@ -134,7 +135,7 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
           onClick={() => input.current?.click()}
           className="w-full rounded-lg border border-dashed border-line-strong px-4 py-4 text-center text-xs text-muted hover:border-brand hover:text-brand"
         >
-          Drop files here or click to upload (up to 25 MB each)
+          {tr("Drop files here or click to upload (up to 25 MB each)")}
         </button>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -154,7 +155,7 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
                   type="button"
                   onClick={() => setProof(a)}
                   className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-semibold text-ink-soft hover:border-brand hover:text-brand"
-                  title="Open full size and pin feedback on the image"
+                  title={tr("Open full size and pin feedback on the image")}
                 >
                   Review{openPins(a) > 0 && <span className="rounded-full bg-brand px-1.5 text-[10px] text-white">{openPins(a)}</span>}
                 </button>

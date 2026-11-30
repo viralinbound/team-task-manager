@@ -15,6 +15,7 @@ import { QuickAdd } from "@/components/QuickAdd";
 import { TimelineView } from "@/components/TimelineView";
 import { ProjectChat, ProjectDocs } from "@/components/ProjectSpace";
 import { Avatar, AvatarStack, Empty, Icon } from "@/components/ui";
+import { loc, tr } from "@/lib/i18n";
 
 export default function BoardPage() {
   return (
@@ -41,7 +42,7 @@ function BoardInner() {
 
   const board = boardById(id);
   if (!board || !visibleBoards.some((b) => b.id === id)) {
-    return <Empty title="Project not found" sub="It may have been removed, or you don't have access."><Link href="/" className="text-sm font-semibold text-brand">Back home</Link></Empty>;
+    return <Empty title={tr("Project not found")} sub={tr("It may have been removed, or you don't have access.")}><Link href="/" className="text-sm font-semibold text-brand">{tr("Back home")}</Link></Empty>;
   }
   const client = clientById(board.clientId);
   const url = (v: string, cid: string | null) => {
@@ -82,25 +83,25 @@ function BoardInner() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={client.image} alt="" className="h-4 w-4 rounded object-cover" />
             )}
-            {client ? client.name : "Internal project"}
+            {client ? client.name : tr("Internal project")}
           </p>
           <h1 className="font-display text-2xl leading-tight font-semibold">{board.name}</h1>
           {(board.description || board.dueDate) && (
             <p className="mt-0.5 max-w-xl truncate text-xs text-muted">
-              {board.dueDate && <span className="font-semibold text-ink-soft">Deadline {new Date(board.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>}
+              {board.dueDate && <span className="font-semibold text-ink-soft">{tr("Deadline {date}", { date: new Date(board.dueDate).toLocaleDateString(loc(), { day: "numeric", month: "short" }) })}</span>}
               {board.dueDate && board.description && " · "}
               {board.description}
             </p>
           )}
         </div>
-        <button onClick={() => s.toggleStar(board.id)} className={cn("rounded-md p-1.5", board.starred ? "text-high" : "text-faint hover:text-high")} aria-label="Star project">
+        <button onClick={() => s.toggleStar(board.id)} className={cn("rounded-md p-1.5", board.starred ? "text-high" : "text-faint hover:text-high")} aria-label={tr("Star project")}>
           <Icon name="star" size={18} fill={board.starred} />
         </button>
         <div className="ml-auto flex items-center gap-3">
           <AvatarStack users={board.memberIds.map(userById)} size={28} max={5} />
           {client && (
             <span className="hidden items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-strong sm:inline-flex">
-              <Icon name="eye" size={14} /> Shared with client
+              <Icon name="eye" size={14} /> {tr("Shared with client")}
             </span>
           )}
         </div>
@@ -126,15 +127,15 @@ function BoardInner() {
               onClick={() => setView(v)}
               className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap", view === v ? "bg-ink text-white" : "text-ink-soft hover:bg-sunken")}
             >
-              <Icon name={ic} size={14} /> {l}
+              <Icon name={ic} size={14} /> {tr(l)}
             </button>
           ))}
         </div>
         <FilterBtn on={who === "me"} onClick={() => setWho(who === "me" ? "" : "me")}>
-          <Avatar user={s.me} size={18} /> My cards
+          <Avatar user={s.me} size={18} /> {tr("My cards")}
         </FilterBtn>
         <select value={who && who !== "me" ? who : ""} onChange={(e) => setWho(e.target.value)} className="h-8 rounded-lg border border-line bg-surface px-2 text-xs font-medium text-ink-soft">
-          <option value="">Anyone</option>
+          <option value="">{tr("Anyone")}</option>
           {board.memberIds.map((m) => (
             <option key={m} value={m}>
               {userById(m)?.name}
@@ -142,7 +143,7 @@ function BoardInner() {
           ))}
         </select>
         <select value={label} onChange={(e) => setLabel(e.target.value)} className="h-8 rounded-lg border border-line bg-surface px-2 text-xs font-medium text-ink-soft">
-          <option value="">All labels</option>
+          <option value="">{tr("All labels")}</option>
           {s.labels.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
@@ -150,14 +151,14 @@ function BoardInner() {
           ))}
         </select>
         <FilterBtn on={due === "overdue"} onClick={() => setDue(due === "overdue" ? "" : "overdue")}>
-          Overdue
+          {tr("Overdue")}
         </FilterBtn>
         <FilterBtn on={due === "week"} onClick={() => setDue(due === "week" ? "" : "week")}>
-          Due soon
+          {tr("Due soon")}
         </FilterBtn>
         {filtering && (
           <button onClick={() => (setWho(""), setLabel(""), setDue(""))} className="text-xs font-semibold text-brand hover:underline">
-            Clear filters
+            {tr("Clear filters")}
           </button>
         )}
         <div className="ml-auto flex items-center gap-2">
@@ -168,28 +169,28 @@ function BoardInner() {
           )}
           {(s.me.role === "admin" || s.me.role === "member") && (
             <button onClick={() => setQuickAdd(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand px-2.5 text-xs font-semibold text-white hover:bg-brand-strong">
-              <Icon name="sparkle" size={14} /> AI quick-add
+              <Icon name="sparkle" size={14} /> {tr("AI quick-add")}
             </button>
           )}
           {(s.me.role === "admin" || s.me.role === "member") && <ProjectTools board={board} />}
           <FilterBtn on={showArchive} onClick={() => setShowArchive((v) => !v)}>
-            <Icon name="archive" size={14} /> Archive ({archived.length})
+            <Icon name="archive" size={14} /> {tr("Archive ({n})", { n: archived.length })}
           </FilterBtn>
         </div>
       </div>
 
       {showArchive && (
         <div className="mb-4 rounded-2xl border border-line bg-surface p-4">
-          <p className="mb-2 text-sm font-semibold">Archived cards</p>
+          <p className="mb-2 text-sm font-semibold">{tr("Archived cards")}</p>
           {archived.length === 0 ? (
-            <p className="text-sm text-muted">Nothing archived. Archived cards can always be restored.</p>
+            <p className="text-sm text-muted">{tr("Nothing archived. Archived cards can always be restored.")}</p>
           ) : (
             <ul className="divide-y divide-line">
               {archived.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 py-2 text-sm">
                   <span className="flex-1">{c.title}</span>
                   <button onClick={() => s.archiveCard(c.id, false)} className="text-xs font-semibold text-brand hover:underline">
-                    Restore
+                    {tr("Restore")}
                   </button>
                 </li>
               ))}

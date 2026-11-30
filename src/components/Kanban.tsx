@@ -22,6 +22,7 @@ import type { Card, List } from "@/lib/types";
 import { cn } from "@/lib/format";
 import { CardTile } from "./CardTile";
 import { Button, Icon, inputCls } from "./ui";
+import { tr } from "@/lib/i18n";
 
 type Cols = Record<string, string[]>;
 
@@ -121,8 +122,8 @@ function Column({ list, ids, byId, onOpen, client, dim, boardId }: { list: List;
       <div className="flex items-center gap-2 px-3.5 pt-3 pb-2">
         <h3 className="text-[13px] font-semibold text-ink">{list.name}</h3>
         <span className="rounded-full bg-surface/80 px-1.5 text-[11px] font-semibold text-muted">{ids.length}</span>
-        {list.kind === "approval" && <span className="ml-auto text-[10px] font-semibold tracking-wide text-brand uppercase">Client</span>}
-        {list.kind === "requests" && <span className="ml-auto text-[10px] font-semibold tracking-wide text-high uppercase">Incoming</span>}
+        {list.kind === "approval" && <span className="ml-auto text-[10px] font-semibold tracking-wide text-brand uppercase">{tr("Client")}</span>}
+        {list.kind === "requests" && <span className="ml-auto text-[10px] font-semibold tracking-wide text-high uppercase">{tr("Incoming")}</span>}
       </div>
       <div ref={setNodeRef} className="scroll-thin flex min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
         {client ? (
@@ -163,21 +164,21 @@ function Column({ list, ids, byId, onOpen, client, dim, boardId }: { list: List;
                   if (e.key === "Escape") setAdding(false);
                 }}
                 rows={2}
-                placeholder="What needs doing?"
+                placeholder={tr("What needs doing?")}
                 className="w-full resize-none text-sm outline-none placeholder:text-faint"
               />
               <div className="mt-1 flex gap-1.5">
                 <Button size="sm" type="submit">
-                  Add card
+                  {tr("Add card")}
                 </Button>
                 <Button size="sm" variant="ghost" type="button" onClick={() => setAdding(false)}>
-                  Cancel
+                  {tr("Cancel")}
                 </Button>
               </div>
             </form>
           ) : (
             <button onClick={() => setAdding(true)} className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-muted hover:bg-surface/70 hover:text-ink">
-              <Icon name="plus" size={16} /> Add a card
+              <Icon name="plus" size={16} /> {tr("Add a card")}
             </button>
           )}
         </div>
@@ -222,19 +223,19 @@ function AddList({ boardId }: { boardId: string }) {
           }}
           className="rounded-2xl bg-sunken/70 p-2.5"
         >
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="List name" className={inputCls} />
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("List name")} className={inputCls} />
           <div className="mt-2 flex gap-1.5">
             <Button size="sm" type="submit">
-              Add list
+              {tr("Add list")}
             </Button>
             <Button size="sm" variant="ghost" type="button" onClick={() => setOpen(false)}>
-              Cancel
+              {tr("Cancel")}
             </Button>
           </div>
         </form>
       ) : (
         <button onClick={() => setOpen(true)} className="flex h-11 w-full items-center gap-2 rounded-2xl border border-dashed border-line-strong px-4 text-sm font-medium text-muted hover:border-brand hover:text-ink">
-          <Icon name="plus" size={16} /> Add another list
+          <Icon name="plus" size={16} /> {tr("Add another list")}
         </button>
       )}
     </div>

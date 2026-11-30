@@ -7,6 +7,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import { cn, timeAgo } from "@/lib/format";
 import { Avatar, Icon } from "./ui";
 import { useNewProject } from "./NewProject";
+import { tr } from "@/lib/i18n";
 
 const staffNav = [
   { href: "/", label: "Home", icon: "home" },
@@ -62,7 +63,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
     >
       <Icon name={icon} className={active(href) ? "text-brand" : "text-faint group-hover:text-muted"} />
-      <span className="flex-1">{label}</span>
+      <span className="flex-1">{tr(label)}</span>
       {!!badge && <span className="rounded-full bg-brand px-1.5 py-px text-[10px] font-bold text-white">{badge}</span>}
     </Link>
   );
@@ -80,7 +81,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {client.image && <img src={client.image} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold tracking-wide text-faint uppercase">Client portal</p>
+            <p className="text-[11px] font-semibold tracking-wide text-faint uppercase">{tr("Client portal")}</p>
             <p className="truncate text-sm font-semibold">{client.name}</p>
           </div>
         </div>
@@ -94,7 +95,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       {s.me.role === "admin" && (
         <div>
-          <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wide text-faint uppercase">Admin</p>
+          <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wide text-faint uppercase">{tr("Admin")}</p>
           <nav className="flex flex-col gap-0.5">
             {adminNav.map((n) => (
               <NavLink key={n.href} {...n} />
@@ -105,9 +106,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
         <div className="mb-1.5 flex items-center justify-between pr-1.5 pl-3">
-          <p className="text-[11px] font-semibold tracking-wide text-faint uppercase">{isClient ? "Your projects" : "Projects"}</p>
+          <p className="text-[11px] font-semibold tracking-wide text-faint uppercase">{isClient ? tr("Your projects") : tr("Projects")}</p>
           {!isClient && s.me.role !== "viewer" && (
-            <button onClick={() => newProject()} className="focus-ring grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-sunken hover:text-brand" aria-label="New project" title="New project">
+            <button onClick={() => newProject()} className="focus-ring grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-sunken hover:text-brand" aria-label={tr("New project")} title={tr("New project")}>
               <Icon name="plus" size={15} />
             </button>
           )}
@@ -140,11 +141,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <p className="truncate text-sm font-semibold">{s.me.name}</p>
           <p className="truncate text-xs text-muted">{s.me.title}</p>
         </div>
-        <Link href="/settings" className="focus-ring rounded-md p-1.5 text-faint hover:bg-sunken hover:text-ink" aria-label="Settings">
+        <Link href="/settings" className="focus-ring rounded-md p-1.5 text-faint hover:bg-sunken hover:text-ink" aria-label={tr("Settings")}>
           <Icon name="settings" />
         </Link>
         {s.live && (
-          <button onClick={() => s.signOut()} className="focus-ring rounded-md p-1.5 text-faint hover:bg-sunken hover:text-ink" aria-label="Sign out" title="Sign out">
+          <button onClick={() => s.signOut()} className="focus-ring rounded-md p-1.5 text-faint hover:bg-sunken hover:text-ink" aria-label={tr("Sign out")} title={tr("Sign out")}>
             <Icon name="logout" />
           </button>
         )}
@@ -166,7 +167,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       <header className="sticky top-0 z-30 flex h-14 print:hidden items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur sm:px-6">
-        <button className="focus-ring -ml-1 rounded-md p-1.5 text-ink-soft lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+        <button className="focus-ring -ml-1 rounded-md p-1.5 text-ink-soft lg:hidden" onClick={() => setOpen(true)} aria-label={tr("Open menu")}>
           <Icon name="menu" />
         </button>
         {!isClient ? (
@@ -179,7 +180,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             }}
           >
             <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" size={16} />
-            <input name="q" placeholder="Search tasks, projects, people…" className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-sm outline-none placeholder:text-faint focus:border-brand" />
+            <input name="q" placeholder={tr("Search tasks, projects, people…")} className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-sm outline-none placeholder:text-faint focus:border-brand" />
           </form>
         ) : (
           <div className="flex-1" />
@@ -192,7 +193,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {s.notice && (
         <div className={cn("flex items-start gap-3 border-b px-4 py-2.5 text-sm sm:px-6", s.notice.tone === "error" ? "border-urgent/20 bg-urgent-soft text-urgent" : "border-ok/20 bg-ok-soft text-ok")}>
           <p className="flex-1">{s.notice.text}</p>
-          <button onClick={s.dismissNotice} aria-label="Dismiss" className="rounded p-0.5 hover:bg-black/5">
+          <button onClick={s.dismissNotice} aria-label={tr("Dismiss")} className="rounded p-0.5 hover:bg-black/5">
             <Icon name="x" size={16} />
           </button>
         </div>
@@ -219,12 +220,12 @@ function ViewAs() {
     <div ref={ref} className="relative">
       <button onClick={() => setOpen((o) => !o)} className="focus-ring flex h-9 items-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink-soft hover:border-brand">
         <Icon name="eye" size={15} className="text-brand" />
-        <span className="hidden sm:inline">View as</span>
+        <span className="hidden sm:inline">{tr("View as")}</span>
         <span className="rounded bg-sunken px-1.5 py-0.5 capitalize">{s.me.role}</span>
       </button>
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
-          <p className="px-2.5 pt-1.5 pb-2 text-[11px] text-muted">Prototype only: switch person to preview each role.</p>
+          <p className="px-2.5 pt-1.5 pb-2 text-[11px] text-muted">{tr("Prototype only: switch person to preview each role.")}</p>
           {picks.map((u) => (
             <button
               key={u!.id}
@@ -247,7 +248,7 @@ function ViewAs() {
           ))}
           <div className="mt-1 border-t border-line pt-1">
             <button onClick={() => s.resetDemo()} className="w-full rounded-lg px-2.5 py-2 text-left text-xs font-medium text-muted hover:bg-sunken">
-              Reset demo data
+              {tr("Reset demo data")}
             </button>
           </div>
         </div>
@@ -270,16 +271,16 @@ function Bell() {
   const unread = mine.filter((n) => !n.read).length;
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((o) => !o)} className="focus-ring relative grid h-9 w-9 place-items-center rounded-lg text-ink-soft hover:bg-sunken" aria-label="Notifications">
+      <button onClick={() => setOpen((o) => !o)} className="focus-ring relative grid h-9 w-9 place-items-center rounded-lg text-ink-soft hover:bg-sunken" aria-label={tr("Notifications")}>
         <Icon name="bell" />
         {unread > 0 && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-urgent ring-2 ring-canvas" />}
       </button>
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface shadow-xl">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="text-sm font-semibold">Notifications</p>
+            <p className="text-sm font-semibold">{tr("Notifications")}</p>
             <button onClick={s.markAllRead} className="text-xs font-semibold text-brand hover:underline">
-              Mark all read
+              {tr("Mark all read")}
             </button>
           </div>
           <ul className="max-h-96 overflow-y-auto">
@@ -304,7 +305,7 @@ function Bell() {
             ))}
           </ul>
           <Link href="/notifications" onClick={() => setOpen(false)} className="block border-t border-line px-4 py-2.5 text-center text-xs font-semibold text-ink-soft hover:bg-canvas">
-            See all
+            {tr("See all")}
           </Link>
         </div>
       )}

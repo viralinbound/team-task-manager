@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import type { Board, Priority } from "@/lib/types";
 import { cn, PRIORITY } from "@/lib/format";
 import { Avatar, Button, Icon, inputCls, Modal } from "./ui";
+import { loc, tr } from "@/lib/i18n";
 
 type Draft = {
   title: string;
@@ -57,7 +58,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
           text: text.trim(),
           mode,
           today: now.toLocaleDateString("en-CA"),
-          weekday: now.toLocaleDateString("en-IN", { weekday: "long" }),
+          weekday: now.toLocaleDateString(loc(), { weekday: "long" }),
           project: board.name,
           lists: lists.map((l) => ({ id: l.id, name: l.name })),
           people: people.map((p) => ({ id: p.id, name: p.name, title: p.title })),
@@ -93,15 +94,15 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
   };
 
   return (
-    <Modal open onClose={onClose} label="AI quick-add" width="max-w-3xl">
+    <Modal open onClose={onClose} label={tr("AI quick-add")} width="max-w-3xl">
       <div className="flex items-start justify-between border-b border-line px-6 pt-6 pb-4">
         <div>
           <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
-            <Icon name="sparkle" className="text-brand" /> AI quick-add
+            <Icon name="sparkle" className="text-brand" /> {tr("AI quick-add")}
           </h2>
           <p className="mt-1 text-sm text-muted">Write tasks the way you'd say them, or paste meeting notes. You'll check everything before it's added to “{board.name}”.</p>
         </div>
-        <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-sunken" aria-label="Close">
+        <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-sunken" aria-label={tr("Close")}>
           <Icon name="x" />
         </button>
       </div>
@@ -117,7 +118,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
                 ] as const
               ).map(([m, l]) => (
                 <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("h-8 rounded-md px-3 text-xs font-semibold", mode === m ? "bg-ink text-white" : "text-ink-soft hover:bg-sunken")}>
-                  {l}
+                  {tr(l)}
                 </button>
               ))}
             </div>
@@ -133,10 +134,10 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
             />
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <button type="button" onClick={() => setText(EXAMPLES[mode])} className="font-semibold text-brand hover:underline">
-                Try the example
+                {tr("Try the example")}
               </button>
               <span>Names, dates (“Friday”, “next week”) and words like “urgent” are understood.</span>
-              <span className="ml-auto">{text.length.toLocaleString("en-IN")} / 15,000</span>
+              <span className="ml-auto">{text.length.toLocaleString(loc())} / 15,000</span>
             </div>
             {error && <p className="rounded-lg bg-urgent-soft px-3 py-2 text-sm text-urgent">{error}</p>}
           </>
@@ -144,7 +145,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
           <>
             {note && <p className="rounded-lg bg-high-soft px-3 py-2 text-sm text-high">{note}</p>}
             {drafts.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">No tasks found in that text.</p>
+              <p className="rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">{tr("No tasks found in that text.")}</p>
             ) : (
               <ul className="space-y-2">
                 {drafts.map((d, i) => (
@@ -152,10 +153,10 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
                     <div className="flex items-start gap-2">
                       <input type="checkbox" checked={d.keep} onChange={(e) => update(i, { keep: e.target.checked })} className="mt-2.5 h-4 w-4 accent-[var(--color-brand)]" aria-label={`Include ${d.title}`} />
                       <div className="min-w-0 flex-1 space-y-2">
-                        <input value={d.title} onChange={(e) => update(i, { title: e.target.value })} className={cn(inputCls, "font-semibold")} aria-label="Task title" />
+                        <input value={d.title} onChange={(e) => update(i, { title: e.target.value })} className={cn(inputCls, "font-semibold")} aria-label={tr("Task title")} />
                         {d.description && <p className="text-xs text-muted">{d.description}</p>}
                         <div className="grid gap-2 sm:grid-cols-4">
-                          <select value={d.listId ?? workList?.id} onChange={(e) => update(i, { listId: e.target.value })} className="h-8 rounded-lg border border-line bg-surface px-2 text-xs" aria-label="Column">
+                          <select value={d.listId ?? workList?.id} onChange={(e) => update(i, { listId: e.target.value })} className="h-8 rounded-lg border border-line bg-surface px-2 text-xs" aria-label={tr("Column")}>
                             {lists.map((l) => (
                               <option key={l.id} value={l.id}>
                                 {l.name}
@@ -166,20 +167,20 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
                             value={d.assigneeIds[0] ?? ""}
                             onChange={(e) => update(i, { assigneeIds: e.target.value ? [e.target.value, ...d.assigneeIds.slice(1).filter((x) => x !== e.target.value)] : [] })}
                             className="h-8 rounded-lg border border-line bg-surface px-2 text-xs"
-                            aria-label="Person"
+                            aria-label={tr("Person")}
                           >
-                            <option value="">Unassigned</option>
+                            <option value="">{tr("Unassigned")}</option>
                             {people.map((p) => (
                               <option key={p.id} value={p.id}>
                                 {p.name}
                               </option>
                             ))}
                           </select>
-                          <input type="date" value={d.due ?? ""} onChange={(e) => update(i, { due: e.target.value || null })} className="h-8 rounded-lg border border-line bg-surface px-2 text-xs" aria-label="Due date" />
-                          <select value={d.priority} onChange={(e) => update(i, { priority: e.target.value as Priority })} className={cn("h-8 rounded-lg border border-line px-2 text-xs font-semibold", PRIORITY[d.priority].bg, PRIORITY[d.priority].text)} aria-label="Priority">
+                          <input type="date" value={d.due ?? ""} onChange={(e) => update(i, { due: e.target.value || null })} className="h-8 rounded-lg border border-line bg-surface px-2 text-xs" aria-label={tr("Due date")} />
+                          <select value={d.priority} onChange={(e) => update(i, { priority: e.target.value as Priority })} className={cn("h-8 rounded-lg border border-line px-2 text-xs font-semibold", PRIORITY[d.priority].bg, PRIORITY[d.priority].text)} aria-label={tr("Priority")}>
                             {(Object.keys(PRIORITY) as Priority[]).map((p) => (
                               <option key={p} value={p}>
-                                {PRIORITY[p].label}
+                                {tr(PRIORITY[p].label)}
                               </option>
                             ))}
                           </select>
@@ -219,7 +220,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
               ← Edit text
             </Button>
             <Button variant="ghost" onClick={onClose}>
-              Cancel
+              {tr("Cancel")}
             </Button>
             <Button onClick={add} disabled={!kept.length}>
               Add {kept.length} task{kept.length === 1 ? "" : "s"}
@@ -228,16 +229,16 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
         ) : (
           <>
             <Button variant="ghost" onClick={onClose}>
-              Cancel
+              {tr("Cancel")}
             </Button>
             <Button onClick={generate} disabled={!text.trim() || busy}>
               {busy ? (
                 <>
-                  <Icon name="clock" size={16} /> Reading…
+                  <Icon name="clock" size={16} /> {tr("Reading…")}
                 </>
               ) : (
                 <>
-                  <Icon name="sparkle" size={16} /> Make tasks
+                  <Icon name="sparkle" size={16} /> {tr("Make tasks")}
                 </>
               )}
             </Button>

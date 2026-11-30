@@ -5,6 +5,7 @@ import { useHelpers } from "@/lib/store";
 import type { Card } from "@/lib/types";
 import { cn, PRIORITY } from "@/lib/format";
 import { Icon } from "./ui";
+import { loc, tr } from "@/lib/i18n";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -64,15 +65,15 @@ export function CalendarView({ cards, onOpen, showProject }: { cards: Card[]; on
   return (
     <div className="rounded-2xl border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-        <h2 className="font-display text-lg font-semibold">{month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h2>
+        <h2 className="font-display text-lg font-semibold">{month.toLocaleDateString(loc(), { month: "long", year: "numeric" })}</h2>
         <div className="ml-auto flex items-center gap-1">
-          <button onClick={() => shift(-1)} className="grid h-8 w-8 place-items-center rounded-lg border border-line hover:bg-canvas" aria-label="Previous month">
+          <button onClick={() => shift(-1)} className="grid h-8 w-8 place-items-center rounded-lg border border-line hover:bg-canvas" aria-label={tr("Previous month")}>
             <Icon name="prev" size={16} />
           </button>
           <button onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))} className="h-8 rounded-lg border border-line px-3 text-xs font-semibold hover:bg-canvas">
-            Today
+            {tr("Today")}
           </button>
-          <button onClick={() => shift(1)} className="grid h-8 w-8 place-items-center rounded-lg border border-line hover:bg-canvas" aria-label="Next month">
+          <button onClick={() => shift(1)} className="grid h-8 w-8 place-items-center rounded-lg border border-line hover:bg-canvas" aria-label={tr("Next month")}>
             <Icon name="next" size={16} />
           </button>
         </div>
@@ -111,13 +112,13 @@ export function CalendarView({ cards, onOpen, showProject }: { cards: Card[]; on
 
       {/* phone: agenda */}
       <ul className="divide-y divide-line sm:hidden">
-        {inMonth.filter((d) => byDay.has(iso(d))).length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">Nothing due this month.</li>}
+        {inMonth.filter((d) => byDay.has(iso(d))).length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">{tr("Nothing due this month.")}</li>}
         {inMonth
           .filter((d) => byDay.has(iso(d)))
           .map((d) => (
             <li key={iso(d)} className="flex gap-3 px-4 py-3">
               <div className={cn("w-11 shrink-0 text-center", iso(d) === today ? "text-brand" : "text-muted")}>
-                <p className="text-[10px] font-semibold uppercase">{d.toLocaleDateString("en-IN", { weekday: "short" })}</p>
+                <p className="text-[10px] font-semibold uppercase">{d.toLocaleDateString(loc(), { weekday: "short" })}</p>
                 <p className="font-display text-xl font-semibold">{d.getDate()}</p>
               </div>
               <div className="min-w-0 flex-1 space-y-1">

@@ -5,6 +5,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase/client";
 import { cn, timeAgo } from "@/lib/format";
 import { Button, Icon, inputCls, PageHeader, Panel } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 type Status = { email: boolean; whatsapp: boolean; ai: boolean; calendar: boolean; api: boolean };
 
@@ -42,7 +43,7 @@ export default function IntegrationsPage() {
 
   const Row = ({ name, on, how }: { name: string; on: boolean | undefined; how: string }) => (
     <li className="flex items-start gap-3 px-5 py-3">
-      <span className={cn("mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", on ? "bg-ok-soft text-ok" : "bg-sunken text-muted")}>{on === undefined ? "…" : on ? "On" : "Off"}</span>
+      <span className={cn("mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", on ? "bg-ok-soft text-ok" : "bg-sunken text-muted")}>{on === undefined ? "…" : on ? tr("On") : "Off"}</span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{name}</span>
         {!on && <span className="block text-xs text-muted">{how}</span>}
@@ -52,9 +53,9 @@ export default function IntegrationsPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader eyebrow="Admin" title="Integrations" sub="Connect Workboard to email, WhatsApp, AI, Slack and other tools." />
+      <PageHeader eyebrow={tr("Admin")} title={tr("Integrations")} sub={tr("Connect Workboard to email, WhatsApp, AI, Slack and other tools.")} />
       <div className="space-y-6">
-        <Panel title="Status">
+        <Panel title={tr("Status")}>
           <ul className="divide-y divide-line">
             <Row name="Email alerts and daily digest" on={status?.email} how="Add RESEND_API_KEY, EMAIL_FROM and APP_URL in Vercel → Settings → Environment Variables." />
             <Row name="WhatsApp alerts" on={status?.whatsapp} how="Add WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID and an approved WHATSAPP_TEMPLATE (WhatsApp Business / Meta)." />
@@ -64,7 +65,7 @@ export default function IntegrationsPage() {
           </ul>
         </Panel>
 
-        <Panel title="Slack">
+        <Panel title={tr("Slack")}>
           <div className="space-y-3 p-5">
             <p className="text-sm text-muted">
               Post new projects, client requests, approvals and finished work to a Slack channel. In Slack: <b>Apps → Incoming Webhooks → Add to Slack</b>, pick a channel, then paste the webhook link here.
@@ -77,13 +78,13 @@ export default function IntegrationsPage() {
                 saveSlack(slackUrl.trim());
               }}
             >
-              <input value={slackUrl} onChange={(e) => setSlackUrl(e.target.value)} placeholder="https://hooks.slack.com/services/…" className={inputCls} aria-label="Slack webhook link" />
+              <input value={slackUrl} onChange={(e) => setSlackUrl(e.target.value)} placeholder="https://hooks.slack.com/services/…" className={inputCls} aria-label={tr("Slack webhook link")} />
               <Button type="submit" variant="outline">
                 {slack ? "Replace" : "Connect"}
               </Button>
               {slack && (
                 <Button type="button" variant="ghost" onClick={() => confirm("Disconnect Slack?") && saveSlack("")}>
-                  Disconnect
+                  {tr("Disconnect")}
                 </Button>
               )}
             </form>
@@ -91,7 +92,7 @@ export default function IntegrationsPage() {
           </div>
         </Panel>
 
-        <Panel title="API keys">
+        <Panel title={tr("API keys")}>
           <div className="space-y-4 p-5">
             <p className="text-sm text-muted">
               Let other tools (Zapier, Make, your website forms, scripts) read projects and create tasks. A key can see and add tasks in <b>every</b> project, so give it only to tools you trust, and revoke it when you stop using them.
@@ -104,22 +105,22 @@ export default function IntegrationsPage() {
                 setKeyName("");
               }}
             >
-              <input value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder="What is it for? e.g. Website contact form" className={inputCls} aria-label="Key name" />
-              <Button type="submit">Create key</Button>
+              <input value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder={tr("What is it for? e.g. Website contact form")} className={inputCls} aria-label={tr("Key name")} />
+              <Button type="submit">{tr("Create key")}</Button>
             </form>
             {newKey && (
               <div className="rounded-xl border border-high/40 bg-high-soft/60 p-4">
-                <p className="text-sm font-semibold">Copy this key now. It won't be shown again.</p>
+                <p className="text-sm font-semibold">{tr("Copy this key now. It won't be shown again.")}</p>
                 <div className="mt-2 flex gap-2">
-                  <input readOnly value={newKey} onFocus={(e) => e.target.select()} className={`${inputCls} font-mono text-xs`} aria-label="New API key" />
+                  <input readOnly value={newKey} onFocus={(e) => e.target.select()} className={`${inputCls} font-mono text-xs`} aria-label={tr("New API key")} />
                   <Button variant="outline" onClick={() => navigator.clipboard.writeText(newKey).catch(() => {})}>
-                    Copy
+                    {tr("Copy")}
                   </Button>
                 </div>
               </div>
             )}
             <ul className="divide-y divide-line rounded-xl border border-line">
-              {s.apiKeys.length === 0 && <li className="px-4 py-4 text-sm text-muted">No keys yet.</li>}
+              {s.apiKeys.length === 0 && <li className="px-4 py-4 text-sm text-muted">{tr("No keys yet.")}</li>}
               {s.apiKeys.map((k) => (
                 <li key={k.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3", k.revoked && "opacity-50")}>
                   <Icon name="lock" size={16} className="text-faint" />
@@ -130,17 +131,17 @@ export default function IntegrationsPage() {
                     </span>
                   </span>
                   {k.revoked ? (
-                    <span className="text-xs font-semibold text-muted">Revoked</span>
+                    <span className="text-xs font-semibold text-muted">{tr("Revoked")}</span>
                   ) : (
                     <Button variant="ghost" size="sm" onClick={() => confirm(`Revoke “${k.name}”? Tools using it stop working immediately.`) && s.revokeApiKey(k.id)}>
-                      Revoke
+                      {tr("Revoke")}
                     </Button>
                   )}
                 </li>
               ))}
             </ul>
             <details className="text-xs text-muted">
-              <summary className="cursor-pointer font-semibold text-ink-soft">How to use the API</summary>
+              <summary className="cursor-pointer font-semibold text-ink-soft">{tr("How to use the API")}</summary>
               <pre className="mt-2 overflow-x-auto rounded-lg bg-sunken p-3 text-[11px] leading-relaxed">{`# List projects (and their column ids)
 curl -H "Authorization: Bearer wb_…" ${typeof window !== "undefined" ? window.location.origin : ""}/api/v1/projects
 

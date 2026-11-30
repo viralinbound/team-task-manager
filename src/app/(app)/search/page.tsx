@@ -7,6 +7,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import { CardModal } from "@/components/CardModal";
 import { CardTile } from "@/components/CardTile";
 import { Avatar, Empty, Icon, inputCls, PageHeader } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 export default function SearchPage() {
   return (
@@ -32,24 +33,24 @@ function SearchInner() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title="Search" />
+      <PageHeader title={tr("Search")} />
       <div className="relative mb-8">
         <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-faint" />
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tasks, projects, clients, people…" className={`${inputCls} h-12 pl-11 text-base`} />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search tasks, projects, clients, people…")} className={`${inputCls} h-12 pl-11 text-base`} />
       </div>
 
-      {!term && <Empty title="Type to search" sub="Try “logo”, “Apex” or “Priya”." />}
+      {!term && <Empty title={tr("Type to search")} sub={tr("Try “logo”, “Apex” or “Priya”.")} />}
       {term && cards.length + boards.length + people.length === 0 && <Empty title={`Nothing found for “${q}”`} />}
 
       {boards.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-xs font-semibold tracking-wide text-faint uppercase">Projects</h2>
+          <h2 className="mb-3 text-xs font-semibold tracking-wide text-faint uppercase">{tr("Projects")}</h2>
           <div className="flex flex-wrap gap-2">
             {boards.map((b) => (
               <Link key={b.id} href={`/boards/${b.id}`} className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-medium hover:border-line-strong">
                 <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: b.color }} />
                 {b.name}
-                <span className="text-xs font-normal text-muted">{clientById(b.clientId)?.name ?? "Internal"}</span>
+                <span className="text-xs font-normal text-muted">{clientById(b.clientId)?.name ?? tr("Internal")}</span>
               </Link>
             ))}
           </div>
@@ -58,7 +59,7 @@ function SearchInner() {
 
       {people.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-xs font-semibold tracking-wide text-faint uppercase">People</h2>
+          <h2 className="mb-3 text-xs font-semibold tracking-wide text-faint uppercase">{tr("People")}</h2>
           <div className="flex flex-wrap gap-2">
             {people.map((u) => (
               <span key={u.id} className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2">

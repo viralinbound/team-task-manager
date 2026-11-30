@@ -5,6 +5,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import type { Board } from "@/lib/types";
 import { cn, dueLabel, dueState } from "@/lib/format";
 import { AvatarStack, Icon, Progress } from "./ui";
+import { loc, tr } from "@/lib/i18n";
 
 export function ProjectCard({ board }: { board: Board }) {
   const s = useStore();
@@ -32,13 +33,13 @@ export function ProjectCard({ board }: { board: Board }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={client.image} alt="" className="h-4 w-4 rounded object-cover" />
           )}
-          {client?.name ?? "Internal project"}
+          {client?.name ?? tr("Internal project")}
           {board.status && board.status !== "active" && <span className="rounded bg-sunken px-1.5 py-px text-[10px] font-semibold capitalize">{board.status.replace("-", " ")}</span>}
         </p>
         <div className="mt-4 flex items-center justify-between text-xs">
           <span className="text-muted">
-            {done}/{cards.length} done
-            {overdue > 0 && <span className="ml-2 font-semibold text-urgent">· {overdue} overdue</span>}
+            {tr("{done}/{total} done", { done, total: cards.length })}
+            {overdue > 0 && <span className="ml-2 font-semibold text-urgent">· {tr("{n} overdue", { n: overdue })}</span>}
           </span>
           <AvatarStack users={board.memberIds.map(userById)} size={22} max={4} />
         </div>
@@ -46,7 +47,7 @@ export function ProjectCard({ board }: { board: Board }) {
         {board.dueDate && (
           <p className={cn("mt-2.5 flex items-center gap-1 text-[11px] font-medium", deadline === "overdue" ? "text-urgent" : deadline === "today" || deadline === "soon" ? "text-high" : "text-muted")}>
             <Icon name="calendar" size={12} />
-            {deadline === "overdue" ? `Deadline passed · ${dueLabel(board.dueDate)}` : `Deadline ${new Date(board.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`}
+            {deadline === "overdue" ? tr("Deadline passed · {date}", { date: dueLabel(board.dueDate) }) : tr("Deadline {date}", { date: new Date(board.dueDate).toLocaleDateString(loc(), { day: "numeric", month: "short" }) })}
           </p>
         )}
       </Link>

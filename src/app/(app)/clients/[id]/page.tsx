@@ -7,6 +7,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import { cn, dueState, shortDate, timeAgo } from "@/lib/format";
 import { Avatar, Button, Empty, Field, Icon, inputCls, Panel, PriorityPill, Progress } from "@/components/ui";
 import { useNewProject } from "@/components/NewProject";
+import { loc, tr } from "@/lib/i18n";
 
 export default function ClientDetail() {
   const { id } = useParams<{ id: string }>();
@@ -18,7 +19,7 @@ export default function ClientDetail() {
   const [nm, setNm] = useState("");
   const newProject = useNewProject();
 
-  if (!c) return <Empty title="Client not found" />;
+  if (!c) return <Empty title={tr("Client not found")} />;
   const boards = s.boards.filter((b) => b.clientId === c.id);
   const cards = s.cards.filter((k) => !k.archived && boardById(k.boardId)?.clientId === c.id);
   const approvals = cards.filter((k) => s.lists.find((l) => l.id === k.listId)?.kind === "approval");
@@ -29,7 +30,7 @@ export default function ClientDetail() {
   return (
     <div className="mx-auto max-w-6xl">
       <Link href="/clients" className="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
-        <Icon name="back" size={14} /> All clients
+        <Icon name="back" size={14} /> {tr("All clients")}
       </Link>
       <div className="mb-8 flex flex-wrap items-center gap-4">
         {c.image ? (
@@ -48,14 +49,14 @@ export default function ClientDetail() {
         </div>
         <Link href={`/clients/${c.id}/report`}>
           <Button variant="outline">
-            <Icon name="chart" size={16} /> Weekly report
+            <Icon name="chart" size={16} /> {tr("Weekly report")}
           </Button>
         </Link>
         <Button variant="outline" onClick={() => setInviting(true)}>
-          <Icon name="plus" size={16} /> Invite to portal
+          <Icon name="plus" size={16} /> {tr("Invite to portal")}
         </Button>
         <Button onClick={() => newProject({ clientId: c.id })}>
-          <Icon name="plus" size={16} /> New project
+          <Icon name="plus" size={16} /> {tr("New project")}
         </Button>
       </div>
 
@@ -65,7 +66,7 @@ export default function ClientDetail() {
             title={`Projects (${boards.length})`}
             action={
               <button onClick={() => newProject({ clientId: c.id })} className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-                <Icon name="plus" size={14} /> Add project
+                <Icon name="plus" size={14} /> {tr("Add project")}
               </button>
             }
           >
@@ -94,7 +95,7 @@ export default function ClientDetail() {
                 <li className="px-5 py-8 text-center">
                   <p className="text-sm text-muted">No projects for {c.name} yet.</p>
                   <Button size="sm" className="mt-3" onClick={() => newProject({ clientId: c.id })}>
-                    <Icon name="plus" size={14} /> Create the first project
+                    <Icon name="plus" size={14} /> {tr("Create the first project")}
                   </Button>
                 </li>
               )}
@@ -111,7 +112,7 @@ export default function ClientDetail() {
                   </Link>
                 </li>
               ))}
-              {approvals.length === 0 && <li className="px-5 py-6 text-sm text-muted">Nothing waiting on the client.</li>}
+              {approvals.length === 0 && <li className="px-5 py-6 text-sm text-muted">{tr("Nothing waiting on the client.")}</li>}
             </ul>
           </Panel>
 
@@ -130,14 +131,14 @@ export default function ClientDetail() {
                   <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize", r.status === "new" ? "bg-high-soft text-high" : r.status === "accepted" ? "bg-ok-soft text-ok" : "bg-sunken text-muted")}>{r.status}</span>
                 </li>
               ))}
-              {requests.length === 0 && <li className="px-5 py-6 text-sm text-muted">No requests from this client yet.</li>}
+              {requests.length === 0 && <li className="px-5 py-6 text-sm text-muted">{tr("No requests from this client yet.")}</li>}
             </ul>
           </Panel>
         </div>
 
         <div className="space-y-6">
           {s.me.role === "admin" && <ClientBudgetPanel clientId={c.id} />}
-          <Panel title="Contact">
+          <Panel title={tr("Contact")}>
             <dl className="space-y-3 px-5 py-4 text-sm">
               {[
                 ["Contact person", c.contact],
@@ -152,7 +153,7 @@ export default function ClientDetail() {
             </dl>
           </Panel>
 
-          <Panel title="Portal logins">
+          <Panel title={tr("Portal logins")}>
             <ul className="space-y-3 px-5 py-4">
               {contacts.map((u) => (
                 <li key={u.id} className="flex items-center gap-3">
@@ -161,7 +162,7 @@ export default function ClientDetail() {
                     <span className="block truncate text-sm font-medium">{u.name}</span>
                     <span className="block truncate text-xs text-muted">{u.email}</span>
                   </span>
-                  <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold text-ok">Active</span>
+                  <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold text-ok">{tr("Active")}</span>
                 </li>
               ))}
               {contacts.length === 0 && <li className="text-sm text-muted">Nobody from {c.name} can log in yet.</li>}
@@ -178,25 +179,25 @@ export default function ClientDetail() {
                   setInviting(false);
                 }}
               >
-                <Field label="Name">
+                <Field label={tr("Name")}>
                   <input value={nm} onChange={(e) => setNm(e.target.value)} className={inputCls} />
                 </Field>
-                <Field label="Email" hint="They get an email link to set a password. They will only see this client's projects.">
+                <Field label={tr("Email")} hint={tr("They get an email link to set a password. They will only see this client's projects.")}>
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
                 </Field>
                 <div className="flex gap-2">
                   <Button size="sm" type="submit">
-                    Send invite
+                    {tr("Send invite")}
                   </Button>
                   <Button size="sm" variant="ghost" type="button" onClick={() => setInviting(false)}>
-                    Cancel
+                    {tr("Cancel")}
                   </Button>
                 </div>
               </form>
             )}
           </Panel>
 
-          <Panel title="Recent activity">
+          <Panel title={tr("Recent activity")}>
             <ul className="space-y-3.5 px-5 py-4">
               {activity.map((a) => (
                 <li key={a.id} className="flex gap-3 text-sm">
@@ -207,7 +208,7 @@ export default function ClientDetail() {
                   </p>
                 </li>
               ))}
-              {activity.length === 0 && <li className="text-sm text-muted">No activity yet.</li>}
+              {activity.length === 0 && <li className="text-sm text-muted">{tr("No activity yet.")}</li>}
             </ul>
           </Panel>
         </div>
@@ -228,11 +229,11 @@ function ClientBudgetPanel({ clientId }: { clientId: string }) {
   const all = s.timeEntries.filter((e) => boards.has(e.boardId));
   const usedH = all.reduce((n, e) => n + e.minutes, 0) / 60;
   const monthH = all.filter((e) => e.spentOn >= monthStart).reduce((n, e) => n + e.minutes, 0) / 60;
-  const money = (h: number) => (b?.hourlyRate ? `₹${Math.round(h * b.hourlyRate).toLocaleString("en-IN")}` : "");
+  const money = (h: number) => (b?.hourlyRate ? `₹${Math.round(h * b.hourlyRate).toLocaleString(loc())}` : "");
   const pct = b?.budgetHours ? usedH / b.budgetHours : 0;
 
   return (
-    <Panel title="Budget (team only)" action={<button onClick={() => setEditing((v) => !v)} className="text-xs font-semibold text-brand hover:underline">{editing ? "Close" : "Edit"}</button>}>
+    <Panel title={tr("Budget (team only)")} action={<button onClick={() => setEditing((v) => !v)} className="text-xs font-semibold text-brand hover:underline">{editing ? tr("Close") : tr("Edit")}</button>}>
       <div className="space-y-3 p-5 text-sm">
         {editing ? (
           <form
@@ -246,20 +247,20 @@ function ClientBudgetPanel({ clientId }: { clientId: string }) {
               setEditing(false);
             }}
           >
-            <Field label="Budgeted hours (total)">
+            <Field label={tr("Budgeted hours (total)")}>
               <input type="number" min={0} step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className={inputCls} />
             </Field>
-            <Field label="Hourly rate (₹)">
+            <Field label={tr("Hourly rate (₹)")}>
               <input type="number" min={0} step="50" value={rate} onChange={(e) => setRate(e.target.value)} className={inputCls} />
             </Field>
             <Button type="submit" size="sm">
-              Save
+              {tr("Save")}
             </Button>
           </form>
         ) : (
           <>
             <div className="flex justify-between">
-              <span className="text-muted">Logged, all time</span>
+              <span className="text-muted">{tr("Logged, all time")}</span>
               <span className="font-semibold">
                 {usedH.toFixed(1)} h{b?.budgetHours ? ` of ${b.budgetHours} h` : ""} {money(usedH) && <span className="font-normal text-muted">· {money(usedH)}</span>}
               </span>
@@ -268,12 +269,12 @@ function ClientBudgetPanel({ clientId }: { clientId: string }) {
             {pct > 1 && <p className="text-xs font-semibold text-urgent">Over budget by {(usedH - (b?.budgetHours ?? 0)).toFixed(1)} h</p>}
             {pct > 0.8 && pct <= 1 && <p className="text-xs font-semibold text-high">{Math.round(pct * 100)}% of the budget used</p>}
             <div className="flex justify-between">
-              <span className="text-muted">This month</span>
+              <span className="text-muted">{tr("This month")}</span>
               <span className="font-semibold">
                 {monthH.toFixed(1)} h {money(monthH) && <span className="font-normal text-muted">· {money(monthH)}</span>}
               </span>
             </div>
-            {!b?.budgetHours && !b?.hourlyRate && <p className="text-xs text-faint">Set a budget and rate to track cost. Clients never see this.</p>}
+            {!b?.budgetHours && !b?.hourlyRate && <p className="text-xs text-faint">{tr("Set a budget and rate to track cost. Clients never see this.")}</p>}
           </>
         )}
       </div>

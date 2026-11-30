@@ -41,3 +41,12 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# Android app (mobile/): dependencies, local tools, build outputs
+/mobile/node_modules
+/mobile/.tools
+/mobile/android/app/build
+/mobile/android/build
+/mobile/android/.gradle
+/mobile/android/local.properties
+/mobile/*.apk

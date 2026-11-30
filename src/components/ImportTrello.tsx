@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { parseTrello, type TrelloImport } from "@/lib/trello";
 import { cn } from "@/lib/format";
 import { Avatar, Button, Field, Icon, inputCls, Modal } from "./ui";
+import { tr } from "@/lib/i18n";
 
 /** Upload a Trello board export (JSON), preview it, and create a Workboard project from it. */
 export function ImportTrello({ onClose }: { onClose: () => void }) {
@@ -43,11 +44,11 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
   const comments = data?.cards.reduce((n, c) => n + c.comments.length, 0) ?? 0;
 
   return (
-    <Modal open onClose={onClose} label="Import from Trello" width="max-w-2xl">
+    <Modal open onClose={onClose} label={tr("Import from Trello")} width="max-w-2xl">
       <div className="border-b border-line px-6 pt-6 pb-4">
-        <h2 className="font-display text-2xl font-semibold">Import from Trello</h2>
+        <h2 className="font-display text-2xl font-semibold">{tr("Import from Trello")}</h2>
         <p className="mt-1 text-sm text-muted">
-          In Trello, open the board → <b>menu (⋯)</b> → <b>Print, export and share</b> → <b>Export as JSON</b>, save the file, then choose it here.
+          In Trello, open the board → <b>menu (⋯)</b> → <b>{tr("Print, export and share")}</b> → <b>{tr("Export as JSON")}</b>, save the file, then choose it here.
         </p>
       </div>
 
@@ -94,12 +95,12 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
             </ul>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Project name">
+              <Field label={tr("Project name")}>
                 <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
               </Field>
-              <Field label="Client">
+              <Field label={tr("Client")}>
                 <select value={clientId} onChange={(e) => setClientId(e.target.value)} className={inputCls}>
-                  <option value="">Internal project</option>
+                  <option value="">{tr("Internal project")}</option>
                   {s.clients.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -109,7 +110,7 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
               </Field>
             </div>
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-ink-soft">Team on this project</p>
+              <p className="mb-1.5 text-xs font-semibold text-ink-soft">{tr("Team on this project")}</p>
               <div className="flex flex-wrap gap-2">
                 {staff.map((u) => {
                   const on = members.includes(u.id);
@@ -133,7 +134,7 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
 
       <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
         <Button variant="ghost" onClick={onClose}>
-          Cancel
+          {tr("Cancel")}
         </Button>
         <Button onClick={go} disabled={!data || !name.trim()}>
           Import {data ? `${data.cards.length} cards` : ""}

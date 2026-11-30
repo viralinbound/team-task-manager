@@ -7,6 +7,7 @@ import { cn, daysUntil, dueState, timeAgo } from "@/lib/format";
 import { Avatar, Button, Chip, Icon, PageHeader, Panel, Progress } from "@/components/ui";
 import { hm } from "@/components/TaskExtras";
 import { RiskCheck } from "@/components/RiskCheck";
+import { tr } from "@/lib/i18n";
 
 export default function AdminDashboard() {
   const s = useStore();
@@ -64,9 +65,9 @@ export default function AdminDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <PageHeader eyebrow="Admin" title="Team overview" sub="Who is working on what, what is late, and which client needs attention.">
+      <PageHeader eyebrow={tr("Admin")} title={tr("Team overview")} sub={tr("Who is working on what, what is late, and which client needs attention.")}>
         <select value={team} onChange={(e) => setTeam(e.target.value)} className="h-10 rounded-lg border border-line bg-surface px-3 text-sm">
-          <option value="">All teams</option>
+          <option value="">{tr("All teams")}</option>
           {s.teams.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
@@ -74,7 +75,7 @@ export default function AdminDashboard() {
           ))}
         </select>
         <select value={client} onChange={(e) => setClient(e.target.value)} className="h-10 rounded-lg border border-line bg-surface px-3 text-sm">
-          <option value="">All clients</option>
+          <option value="">{tr("All clients")}</option>
           {s.clients.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -82,18 +83,18 @@ export default function AdminDashboard() {
           ))}
         </select>
         <Button variant="outline" onClick={exportCsv}>
-          <Icon name="download" size={16} /> Export CSV
+          <Icon name="download" size={16} /> {tr("Export CSV")}
         </Button>
       </PageHeader>
 
       {/* KPIs */}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         {[
-          { n: open.length, l: "Open tasks" },
-          { n: overdue.length, l: "Overdue", tone: overdue.length ? "text-urgent" : "" },
-          { n: approval.length, l: "Waiting on clients", tone: "text-brand" },
-          { n: unclaimed.length, l: "Unclaimed team tasks", tone: unclaimed.length ? "text-high" : "" },
-          { n: `${cards.length ? Math.round((doneCount / cards.length) * 100) : 0}%`, l: "Done overall", tone: "text-ok" },
+          { n: open.length, l: tr("Open tasks") },
+          { n: overdue.length, l: tr("Overdue"), tone: overdue.length ? "text-urgent" : "" },
+          { n: approval.length, l: tr("Waiting on clients"), tone: "text-brand" },
+          { n: unclaimed.length, l: tr("Unclaimed team tasks"), tone: unclaimed.length ? "text-high" : "" },
+          { n: `${cards.length ? Math.round((doneCount / cards.length) * 100) : 0}%`, l: tr("Done overall"), tone: "text-ok" },
         ].map((k) => (
           <div key={k.l} className="rounded-2xl border border-line bg-surface px-5 py-4">
             <p className={cn("font-display text-[32px] leading-none font-semibold", k.tone)}>{k.n}</p>
@@ -106,14 +107,14 @@ export default function AdminDashboard() {
         <div className="space-y-6">
           {/* Workload */}
           <Panel
-            title="Workload this week"
+            title={tr("Workload this week")}
             action={
               <span className="flex items-center gap-3 text-[11px] text-muted">
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-sm bg-brand" /> Open
+                  <span className="h-2 w-2 rounded-sm bg-brand" /> {tr("Open")}
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-sm bg-urgent" /> Overdue
+                  <span className="h-2 w-2 rounded-sm bg-urgent" /> {tr("Overdue")}
                 </span>
               </span>
             }
@@ -145,16 +146,16 @@ export default function AdminDashboard() {
           </Panel>
 
           {/* Client health */}
-          <Panel title="Client health">
+          <Panel title={tr("Client health")}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="text-left text-[11px] tracking-wide text-faint uppercase">
-                    <th className="px-5 py-2.5 font-semibold">Client</th>
-                    <th className="px-3 py-2.5 font-semibold">Progress</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">Overdue</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">Awaiting approval</th>
-                    <th className="px-5 py-2.5 text-right font-semibold">Last activity</th>
+                    <th className="px-5 py-2.5 font-semibold">{tr("Client")}</th>
+                    <th className="px-3 py-2.5 font-semibold">{tr("Progress")}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{tr("Overdue")}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{tr("Awaiting approval")}</th>
+                    <th className="px-5 py-2.5 text-right font-semibold">{tr("Last activity")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -194,7 +195,7 @@ export default function AdminDashboard() {
           </Panel>
 
           {/* Needs attention */}
-          <Panel title="Needs attention">
+          <Panel title={tr("Needs attention")}>
             <ul className="divide-y divide-line">
               {[...overdue.map((c) => ({ c, why: `${-daysUntil(c.due!)}d overdue`, tone: "text-urgent" })), ...unclaimed.map((c) => ({ c, why: `Unclaimed · ${teamById(c.teamId)?.name}`, tone: "text-high" }))].map(({ c, why, tone }) => (
                 <li key={c.id + why}>
@@ -212,14 +213,14 @@ export default function AdminDashboard() {
                   </Link>
                 </li>
               ))}
-              {overdue.length + unclaimed.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">All clear.</li>}
+              {overdue.length + unclaimed.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">{tr("All clear.")}</li>}
             </ul>
           </Panel>
         </div>
 
         <div className="space-y-6">
           {/* Teams */}
-          <Panel title="By team">
+          <Panel title={tr("By team")}>
             <ul className="grid grid-cols-2 gap-px bg-line">
               {s.teams.map((t) => {
                 const tc = open.filter((c) => c.teamId === t.id || c.assigneeIds.some((a) => userById(a)?.teamIds.includes(t.id)));
@@ -237,7 +238,7 @@ export default function AdminDashboard() {
           </Panel>
 
           {/* Projects */}
-          <Panel title="Project progress">
+          <Panel title={tr("Project progress")}>
             <ul className="divide-y divide-line">
               {s.boards.map((b) => {
                 const bc = s.cards.filter((c) => c.boardId === b.id && !c.archived);
@@ -262,7 +263,7 @@ export default function AdminDashboard() {
 
           <RiskCheck />
 
-          <Panel title="Time logged this week" action={<span className="text-xs font-semibold text-muted">{hm(weekTotal)} total</span>}>
+          <Panel title={tr("Time logged this week")} action={<span className="text-xs font-semibold text-muted">{hm(weekTotal)} total</span>}>
             {week.length === 0 ? (
               <p className="px-5 py-6 text-sm text-muted">No time logged since Monday. People log time from the Time section inside any task.</p>
             ) : (
@@ -290,7 +291,7 @@ export default function AdminDashboard() {
           </Panel>
 
           {/* Activity */}
-          <Panel title="Live activity">
+          <Panel title={tr("Live activity")}>
             <ul className="max-h-[440px] space-y-4 overflow-y-auto px-5 py-4">
               {s.activity.slice(0, 25).map((a) => {
                 const u = userById(a.userId);

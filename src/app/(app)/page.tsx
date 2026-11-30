@@ -7,6 +7,7 @@ import { cn, dueState, greeting } from "@/lib/format";
 import { Button, Icon, PageHeader } from "@/components/ui";
 import { AddProjectTile, ProjectCard } from "@/components/ProjectCard";
 import { useNewProject } from "@/components/NewProject";
+import { loc, tr } from "@/lib/i18n";
 
 export default function Home() {
   const s = useStore();
@@ -28,15 +29,15 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader eyebrow={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} title={`${greeting()}, ${s.me.name.split(" ")[0]}`}>
+      <PageHeader eyebrow={new Date().toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })} title={`${greeting()}, ${s.me.name.split(" ")[0]}`}>
         <Link href="/projects">
           <Button variant="outline">
-            <Icon name="folder" size={16} /> All projects
+            <Icon name="folder" size={16} /> {tr("All projects")}
           </Button>
         </Link>
         {canCreate && (
           <Button onClick={() => newProject()}>
-            <Icon name="plus" size={16} /> New project
+            <Icon name="plus" size={16} /> {tr("New project")}
           </Button>
         )}
       </PageHeader>
@@ -51,7 +52,7 @@ export default function Home() {
         ].map((x) => (
           <div key={x.l} className="bg-surface px-5 py-4 transition-colors group-hover:bg-canvas/40">
             <p className={cn("font-display text-3xl font-semibold", x.tone)}>{x.n}</p>
-            <p className="mt-0.5 text-xs font-medium text-muted">{x.l}</p>
+            <p className="mt-0.5 text-xs font-medium text-muted">{tr(x.l)}</p>
           </div>
         ))}
       </Link>
@@ -59,7 +60,7 @@ export default function Home() {
       {starred.length > 0 && (
         <section className="mb-10">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink-soft">
-            <Icon name="star" size={16} className="text-high" fill /> Starred projects
+            <Icon name="star" size={16} className="text-high" fill /> {tr("Starred projects")}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {starred.map((b) => (
@@ -83,7 +84,7 @@ export default function Home() {
               <span className="ml-auto flex items-center gap-3">
                 {canCreate && (
                   <button onClick={() => newProject({ clientId: c?.id })} className="flex items-center gap-1 text-xs font-semibold text-ink-soft hover:text-brand">
-                    <Icon name="plus" size={14} /> Add project
+                    <Icon name="plus" size={14} /> {tr("Add project")}
                   </button>
                 )}
                 {c && s.me.role === "admin" && (

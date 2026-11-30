@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Avatar, Button, Field, Icon, inputCls, PageHeader, Panel } from "@/components/ui";
+import { tr, useLang } from "@/lib/i18n";
 
 const NOTIFS = [
   ["assigned", "A task is assigned to me"],
@@ -27,9 +28,11 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Settings" sub={s.live ? "Your name, job title and photo." : "Your profile, password and notification choices."} />
+      <PageHeader title={tr("Settings")} sub={s.live ? tr("Your name, job title and photo.") : tr("Your profile, password and notification choices.")} />
       <div className="space-y-6">
-        <Panel title="Profile">
+        <LanguagePanel />
+
+        <Panel title={tr("Profile")}>
           <form
             className="grid gap-4 p-5 sm:grid-cols-[auto_1fr]"
             onSubmit={(e) => {
@@ -43,7 +46,7 @@ export default function SettingsPage() {
             <div className="flex flex-col items-center gap-2">
               <Avatar user={s.me} size={72} />
               <button type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy} className="text-xs font-semibold text-brand hover:underline disabled:opacity-50">
-                {photoBusy ? "Uploading…" : "Change photo"}
+                {photoBusy ? tr("Uploading…") : tr("Change photo")}
               </button>
               <input
                 ref={photoInput}
@@ -69,22 +72,22 @@ export default function SettingsPage() {
               {photoError && <span className="max-w-[9rem] text-center text-[11px] text-urgent">{photoError}</span>}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Full name">
+              <Field label={tr("Full name")}>
                 <input value={name} onChange={(e) => setName(e.target.value)} required className={inputCls} />
               </Field>
-              <Field label="Job title">
+              <Field label={tr("Job title")}>
                 <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} />
               </Field>
               <div className="sm:col-span-2">
-                <Field label="Email">
+                <Field label={tr("Email")}>
                   <input defaultValue={s.me.email} disabled className={`${inputCls} bg-canvas text-muted`} />
                 </Field>
               </div>
               <div className="flex items-center gap-3 sm:col-span-2">
-                <Button type="submit">Save changes</Button>
+                <Button type="submit">{tr("Save changes")}</Button>
                 {saved && (
                   <span className="flex items-center gap-1 text-sm font-medium text-ok">
-                    <Icon name="check" size={16} /> Saved
+                    <Icon name="check" size={16} /> {tr("Saved")}
                   </span>
                 )}
               </div>
@@ -95,7 +98,7 @@ export default function SettingsPage() {
         {s.me.role !== "client" && <CalendarAndWhatsApp />}
 
         {s.live && (
-          <Panel title="Email">
+          <Panel title={tr("Email")}>
             <div className="divide-y divide-line">
               {(
                 [
@@ -117,14 +120,14 @@ export default function SettingsPage() {
 
         {!s.live && (
         <>
-        <Panel title="Notifications">
+        <Panel title={tr("Notifications")}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] tracking-wide text-faint uppercase">
-                  <th className="px-5 py-2.5 font-semibold">When</th>
-                  <th className="px-3 py-2.5 text-center font-semibold">In app</th>
-                  <th className="px-5 py-2.5 text-center font-semibold">Email</th>
+                  <th className="px-5 py-2.5 font-semibold">{tr("When")}</th>
+                  <th className="px-3 py-2.5 text-center font-semibold">{tr("In app")}</th>
+                  <th className="px-5 py-2.5 text-center font-semibold">{tr("Email")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -147,20 +150,20 @@ export default function SettingsPage() {
               </tbody>
             </table>
           </div>
-          <p className="border-t border-line px-5 py-3 text-xs text-muted">WhatsApp alerts arrive in version 2.</p>
+          <p className="border-t border-line px-5 py-3 text-xs text-muted">{tr("WhatsApp alerts arrive in version 2.")}</p>
         </Panel>
 
-        <Panel title="Password">
+        <Panel title={tr("Password")}>
           <form className="grid gap-4 p-5 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
-            <Field label="Current password">
+            <Field label={tr("Current password")}>
               <input type="password" className={inputCls} />
             </Field>
-            <Field label="New password" hint="At least 8 characters">
+            <Field label={tr("New password")} hint={tr("At least 8 characters")}>
               <input type="password" className={inputCls} />
             </Field>
             <div>
               <Button variant="outline" type="submit">
-                Update password
+                {tr("Update password")}
               </Button>
             </div>
           </form>
@@ -169,7 +172,7 @@ export default function SettingsPage() {
         )}
 
         <Button variant="ghost" onClick={() => (s.live ? s.signOut() : router.push("/login"))} className="text-urgent">
-          <Icon name="logout" size={16} /> Sign out
+          <Icon name="logout" size={16} /> {tr("Sign out")}
         </Button>
       </div>
     </div>
@@ -187,17 +190,17 @@ function CalendarAndWhatsApp() {
 
   return (
     <>
-      <Panel title="Calendar feed">
+      <Panel title={tr("Calendar feed")}>
         <div className="space-y-3 p-5">
           <p className="text-sm text-muted">See your tasks and subtasks on their due dates in Google Calendar, Outlook or Apple Calendar. In Google Calendar: <b>Other calendars → + → From URL</b>, then paste the link. Calendars refresh it every few hours.</p>
           {!s.myPrivate ? (
             <Button variant="outline" onClick={() => s.setPrivate({})}>
-              <Icon name="calendar" size={16} /> Create my calendar link
+              <Icon name="calendar" size={16} /> {tr("Create my calendar link")}
             </Button>
           ) : (
             <>
               <div className="flex gap-2">
-                <input readOnly value={feed} onFocus={(e) => e.target.select()} className={`${inputCls} font-mono text-xs`} aria-label="Calendar link" />
+                <input readOnly value={feed} onFocus={(e) => e.target.select()} className={`${inputCls} font-mono text-xs`} aria-label={tr("Calendar link")} />
                 <Button
                   variant="outline"
                   onClick={async () => {
@@ -214,7 +217,7 @@ function CalendarAndWhatsApp() {
               <p className="text-xs text-muted">
                 Keep this link private: anyone with it can see your task titles.{" "}
                 <button onClick={() => confirm("Make a new link? The old one stops working and you'll need to add the new one to your calendar.") && s.resetCalendarLink()} className="font-semibold text-brand hover:underline">
-                  Make a new link
+                  {tr("Make a new link")}
                 </button>
               </p>
             </>
@@ -222,7 +225,7 @@ function CalendarAndWhatsApp() {
         </div>
       </Panel>
 
-      <Panel title="WhatsApp alerts">
+      <Panel title={tr("WhatsApp alerts")}>
         <form
           className="space-y-3 p-5"
           onSubmit={(e) => {
@@ -238,9 +241,9 @@ function CalendarAndWhatsApp() {
         >
           <p className="text-sm text-muted">Get the same instant alerts as email (new task, mention, approval, client request) on WhatsApp. Your number is only visible to you.</p>
           <div className="flex gap-2">
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98100 11223" inputMode="tel" className={inputCls} aria-label="WhatsApp number" />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98100 11223" inputMode="tel" className={inputCls} aria-label={tr("WhatsApp number")} />
             <Button type="submit" variant="outline">
-              Save
+              {tr("Save")}
             </Button>
           </div>
           {phoneError && <p className="text-xs text-urgent">{phoneError}</p>}
@@ -250,9 +253,39 @@ function CalendarAndWhatsApp() {
               Send me WhatsApp alerts at {s.myPrivate.phone}
             </label>
           )}
-          <p className="text-[11px] text-faint">Alerts start once your admin connects the WhatsApp Business account.</p>
+          <p className="text-[11px] text-faint">{tr("Alerts start once your admin connects the WhatsApp Business account.")}</p>
         </form>
       </Panel>
     </>
+  );
+}
+
+/** Interface language: English or Hindi (saved on this device). */
+function LanguagePanel() {
+  const { lang, setLang } = useLang();
+  return (
+    <Panel title={tr("Language")}>
+      <div className="space-y-3 p-5">
+        <p className="text-sm text-muted">{tr("Choose the language for menus and buttons. Task names and comments stay as people wrote them.")}</p>
+        <div className="inline-flex rounded-lg border border-line bg-surface p-0.5" role="radiogroup" aria-label="Language / भाषा">
+          {(
+            [
+              ["en", "English"],
+              ["hi", "हिन्दी"],
+            ] as const
+          ).map(([code, name]) => (
+            <button
+              key={code}
+              role="radio"
+              aria-checked={lang === code}
+              onClick={() => setLang(code)}
+              className={`h-9 rounded-md px-4 text-sm font-semibold ${lang === code ? "bg-ink text-white" : "text-ink-soft hover:bg-sunken"}`}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </Panel>
   );
 }

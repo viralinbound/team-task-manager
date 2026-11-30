@@ -6,16 +6,17 @@ import { useStore } from "@/lib/store";
 import type { Notification } from "@/lib/types";
 import { cn, timeAgo } from "@/lib/format";
 import { Button, Empty, Icon, PageHeader } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 const KIND: Record<Notification["kind"], { icon: string; tone: string; label: string }> = {
   assigned: { icon: "me", tone: "bg-brand-soft text-brand", label: "Assigned" },
   mention: { icon: "chat", tone: "bg-medium-soft text-medium", label: "Mention" },
-  comment: { icon: "chat", tone: "bg-sunken text-ink-soft", label: "Comment" },
-  due: { icon: "clock", tone: "bg-high-soft text-high", label: "Due" },
-  overdue: { icon: "clock", tone: "bg-urgent-soft text-urgent", label: "Overdue" },
+  comment: { icon: "chat", tone: "bg-sunken text-ink-soft", label: tr("Comment") },
+  due: { icon: "clock", tone: "bg-high-soft text-high", label: tr("Due") },
+  overdue: { icon: "clock", tone: "bg-urgent-soft text-urgent", label: tr("Overdue") },
   approval: { icon: "check", tone: "bg-ok-soft text-ok", label: "Approval" },
   request: { icon: "inbox", tone: "bg-high-soft text-high", label: "Request" },
-  team: { icon: "team", tone: "bg-sunken text-ink-soft", label: "Team" },
+  team: { icon: "team", tone: "bg-sunken text-ink-soft", label: tr("Team") },
 };
 
 export default function NotificationsPage() {
@@ -26,16 +27,16 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Notifications" sub="Assignments, mentions, approvals and deadlines.">
+      <PageHeader title={tr("Notifications")} sub={tr("Assignments, mentions, approvals and deadlines.")}>
         <Button variant="outline" size="sm" onClick={() => setUnreadOnly((v) => !v)}>
-          {unreadOnly ? "Show all" : "Unread only"}
+          {unreadOnly ? tr("Show all") : tr("Unread only")}
         </Button>
         <Button variant="ghost" size="sm" onClick={s.markAllRead}>
-          Mark all read
+          {tr("Mark all read")}
         </Button>
       </PageHeader>
       {mine.length === 0 ? (
-        <Empty title="You're all caught up" />
+        <Empty title={tr("You're all caught up")} />
       ) : (
         <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
           {mine.map((n, i) => {

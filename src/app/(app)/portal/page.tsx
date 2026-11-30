@@ -6,13 +6,14 @@ import { useHelpers, useStore } from "@/lib/store";
 import { cn, shortDate, timeAgo } from "@/lib/format";
 import { CardModal } from "@/components/CardModal";
 import { Avatar, Empty, Icon, Panel, PriorityPill, Progress } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 export default function PortalHome() {
   const s = useStore();
   const { clientById, isDone, userById, boardById } = useHelpers();
   const [openId, setOpenId] = useState<string | null>(null);
   const client = clientById(s.me.clientId);
-  if (!client) return <Empty title="No client linked to this login" />;
+  if (!client) return <Empty title={tr("No client linked to this login")} />;
 
   const boards = s.boards.filter((b) => b.clientId === client.id);
   const cards = s.cards.filter((c) => !c.archived && c.clientVisible && boards.some((b) => b.id === c.boardId));
@@ -42,7 +43,7 @@ export default function PortalHome() {
         <h1 className="mt-2 max-w-2xl font-display text-3xl font-semibold sm:text-4xl">Hello {s.me.name.split(" ")[0]}, here&apos;s where your projects stand.</h1>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/portal/request" className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-lg bg-canvas px-4 text-sm font-semibold text-ink hover:bg-white">
-            <Icon name="plus" size={16} /> New request
+            <Icon name="plus" size={16} /> {tr("New request")}
           </Link>
           {approvals.length > 0 && (
             <span className="inline-flex items-center gap-2 rounded-lg bg-canvas/10 px-3.5 text-sm font-semibold">
@@ -55,7 +56,7 @@ export default function PortalHome() {
 
       {approvals.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-sm font-semibold">Waiting for your approval</h2>
+          <h2 className="mb-3 text-sm font-semibold">{tr("Waiting for your approval")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {approvals.map((c) => (
               <button key={c.id} onClick={() => setOpenId(c.id)} className="flex min-w-0 items-center gap-4 rounded-2xl border-2 border-brand/30 bg-surface p-3 text-left hover:border-brand">
@@ -81,7 +82,7 @@ export default function PortalHome() {
       )}
 
       <section className="mb-8">
-        <h2 className="mb-3 text-sm font-semibold">Your projects</h2>
+        <h2 className="mb-3 text-sm font-semibold">{tr("Your projects")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {boards.map((b) => {
             const bc = cards.filter((c) => c.boardId === b.id);
@@ -108,7 +109,7 @@ export default function PortalHome() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Your requests" action={<Link href="/portal/request" className="text-xs font-semibold text-brand hover:underline">+ New</Link>}>
+        <Panel title={tr("Your requests")} action={<Link href="/portal/request" className="text-xs font-semibold text-brand hover:underline">+ New</Link>}>
           <ul className="divide-y divide-line">
             {requests.map((r) => (
               <li key={r.id} className="flex items-center gap-3 px-5 py-3">
@@ -125,11 +126,11 @@ export default function PortalHome() {
                 </span>
               </li>
             ))}
-            {requests.length === 0 && <li className="px-5 py-6 text-sm text-muted">No requests yet.</li>}
+            {requests.length === 0 && <li className="px-5 py-6 text-sm text-muted">{tr("No requests yet.")}</li>}
           </ul>
         </Panel>
 
-        <Panel title="Latest updates">
+        <Panel title={tr("Latest updates")}>
           <ul className="space-y-4 px-5 py-4">
             {updates.slice(0, 6).map((a) => (
               <li key={a.id} className="flex gap-3 text-sm">

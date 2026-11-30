@@ -6,6 +6,7 @@ import { cn } from "@/lib/format";
 import { Button, Icon, PageHeader } from "@/components/ui";
 import { hm } from "@/components/TaskExtras";
 import { CardModal } from "@/components/CardModal";
+import { loc, tr } from "@/lib/i18n";
 
 const DAY = 86_400_000;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -62,7 +63,7 @@ export default function TimesheetsPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader eyebrow="Time" title="Timesheets" sub="Hours logged per task per day. Log time from the Time section inside any task.">
+      <PageHeader eyebrow={tr("Time")} title={tr("Timesheets")} sub={tr("Hours logged per task per day. Log time from the Time section inside any task.")}>
         {isAdmin && (
           <select value={who} onChange={(e) => setWho(e.target.value)} className="h-9 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium">
             {s.users
@@ -75,22 +76,22 @@ export default function TimesheetsPage() {
           </select>
         )}
         <Button variant="outline" onClick={exportCsv} disabled={!entries.length}>
-          <Icon name="download" size={16} /> Export CSV
+          <Icon name="download" size={16} /> {tr("Export CSV")}
         </Button>
       </PageHeader>
 
       <div className="mb-3 flex items-center gap-2">
-        <button onClick={() => setMonday(new Date(monday.getTime() - 7 * DAY))} className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface hover:bg-canvas" aria-label="Previous week">
+        <button onClick={() => setMonday(new Date(monday.getTime() - 7 * DAY))} className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface hover:bg-canvas" aria-label={tr("Previous week")}>
           <Icon name="prev" size={16} />
         </button>
         <p className="text-sm font-semibold">
-          {days[0].toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – {days[6].toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+          {days[0].toLocaleDateString(loc(), { day: "numeric", month: "short" })} – {days[6].toLocaleDateString(loc(), { day: "numeric", month: "short", year: "numeric" })}
         </p>
-        <button onClick={() => setMonday(new Date(monday.getTime() + 7 * DAY))} className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface hover:bg-canvas" aria-label="Next week">
+        <button onClick={() => setMonday(new Date(monday.getTime() + 7 * DAY))} className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface hover:bg-canvas" aria-label={tr("Next week")}>
           <Icon name="next" size={16} />
         </button>
         <span className="ml-auto text-sm text-muted">
-          Total <b className="text-ink">{hm(total) || "0m"}</b>
+          {tr("Total")} <b className="text-ink">{hm(total) || "0m"}</b>
         </span>
       </div>
 
@@ -98,21 +99,21 @@ export default function TimesheetsPage() {
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="border-b border-line text-[11px] text-faint">
-              <th className="px-4 py-2 text-left font-semibold tracking-wide uppercase">Task</th>
+              <th className="px-4 py-2 text-left font-semibold tracking-wide uppercase">{tr("Task")}</th>
               {days.map((d) => (
                 <th key={iso(d)} className={cn("w-16 px-1 py-2 font-medium", (d.getDay() === 0 || d.getDay() === 6) && "bg-canvas/60")}>
-                  <div>{d.toLocaleDateString("en-IN", { weekday: "short" })}</div>
+                  <div>{d.toLocaleDateString(loc(), { weekday: "short" })}</div>
                   <div className="font-semibold">{d.getDate()}</div>
                 </th>
               ))}
-              <th className="w-20 px-3 py-2 text-right font-semibold">Total</th>
+              <th className="w-20 px-3 py-2 text-right font-semibold">{tr("Total")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {rows.length === 0 && (
               <tr>
                 <td colSpan={9} className="px-4 py-10 text-center text-sm text-muted">
-                  No time logged this week.
+                  {tr("No time logged this week.")}
                 </td>
               </tr>
             )}
@@ -121,7 +122,7 @@ export default function TimesheetsPage() {
                 <td className="max-w-[20rem] px-4 py-2">
                   <button onClick={() => r.card && setOpenCard(r.cardId)} className="block w-full text-left">
                     <span className="block truncate font-medium">{r.card?.title ?? "(deleted task)"}</span>
-                    <span className="block truncate text-[11px] text-muted">{r.card ? `${clientById(boardById(r.card.boardId)?.clientId)?.name ?? "Internal"} · ${boardById(r.card.boardId)?.name}` : ""}</span>
+                    <span className="block truncate text-[11px] text-muted">{r.card ? `${clientById(boardById(r.card.boardId)?.clientId)?.name ?? tr("Internal")} · ${boardById(r.card.boardId)?.name}` : ""}</span>
                   </button>
                 </td>
                 {r.mins.map((m, i) => (
@@ -136,7 +137,7 @@ export default function TimesheetsPage() {
           {rows.length > 0 && (
             <tfoot>
               <tr className="border-t border-line-strong text-xs font-bold">
-                <td className="px-4 py-2">Day total</td>
+                <td className="px-4 py-2">{tr("Day total")}</td>
                 {dayTotals.map((m, i) => (
                   <td key={i} className="px-1 text-center">
                     {m ? hm(m) : "–"}

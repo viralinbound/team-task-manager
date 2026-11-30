@@ -6,6 +6,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import type { Client } from "@/lib/types";
 import { cn, dueState } from "@/lib/format";
 import { Button, Field, Icon, inputCls, Modal, PageHeader, Progress } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 const STATUS: Record<Client["status"], string> = { active: "bg-ok-soft text-ok", paused: "bg-high-soft text-high", completed: "bg-sunken text-muted" };
 
@@ -18,13 +19,13 @@ export default function ClientsPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader eyebrow="Admin" title="Clients" sub="Every project belongs to a client. Invite their contacts to the portal from the client page.">
+      <PageHeader eyebrow={tr("Admin")} title={tr("Clients")} sub={tr("Every project belongs to a client. Invite their contacts to the portal from the client page.")}>
         <Button onClick={() => setAdding(true)}>
-          <Icon name="plus" size={16} /> Add client
+          <Icon name="plus" size={16} /> {tr("Add client")}
         </Button>
       </PageHeader>
 
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className={cn(inputCls, "mb-5 max-w-xs")} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search clients")} className={cn(inputCls, "mb-5 max-w-xs")} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((c) => {
@@ -52,13 +53,13 @@ export default function ClientsPage() {
               </div>
               <div className="mt-5 grid grid-cols-3 gap-2 text-center">
                 <Stat n={boards.length} l="Projects" />
-                <Stat n={cc.length - d} l="Open" />
+                <Stat n={cc.length - d} l={tr("Open")} />
                 <Stat n={od} l="Overdue" tone={od ? "text-urgent" : ""} />
               </div>
               <Progress value={cc.length ? d / cc.length : 0} className="mt-4" />
               <div className="mt-3 flex items-center justify-between text-xs text-muted">
                 <span>{c.contact}</span>
-                <span className={portal ? "font-semibold text-brand" : ""}>{portal ? `${portal} portal login` : "No portal login"}</span>
+                <span className={portal ? "font-semibold text-brand" : ""}>{portal ? tr("{n} portal login", { n: portal }) : tr("No portal login")}</span>
               </div>
             </Link>
           );
@@ -84,7 +85,7 @@ function AddClient({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [f, setF] = useState({ name: "", industry: "", contact: "", email: "", phone: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
-    <Modal open={open} onClose={onClose} label="Add client" width="max-w-lg">
+    <Modal open={open} onClose={onClose} label={tr("Add client")} width="max-w-lg">
       <form
         className="p-6"
         onSubmit={(e) => {
@@ -95,32 +96,32 @@ function AddClient({ open, onClose }: { open: boolean; onClose: () => void }) {
           onClose();
         }}
       >
-        <h2 className="font-display text-2xl font-semibold">Add client</h2>
+        <h2 className="font-display text-2xl font-semibold">{tr("Add client")}</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Field label="Company name">
+            <Field label={tr("Company name")}>
               <input autoFocus value={f.name} onChange={set("name")} className={inputCls} />
             </Field>
           </div>
-          <Field label="Industry">
+          <Field label={tr("Industry")}>
             <input value={f.industry} onChange={set("industry")} className={inputCls} />
           </Field>
-          <Field label="Contact person">
+          <Field label={tr("Contact person")}>
             <input value={f.contact} onChange={set("contact")} className={inputCls} />
           </Field>
-          <Field label="Email">
+          <Field label={tr("Email")}>
             <input type="email" value={f.email} onChange={set("email")} className={inputCls} />
           </Field>
-          <Field label="Phone">
+          <Field label={tr("Phone")}>
             <input value={f.phone} onChange={set("phone")} className={inputCls} />
           </Field>
         </div>
         <div className="mt-7 flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button type="submit" disabled={!f.name.trim()}>
-            Add client
+            {tr("Add client")}
           </Button>
         </div>
       </form>

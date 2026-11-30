@@ -6,6 +6,7 @@ import type { Card, Priority } from "@/lib/types";
 import { cn, PRIORITY } from "@/lib/format";
 import { AvatarStack, DueChip, Icon, PriorityPill } from "./ui";
 import { FieldInput, fieldText, hm } from "./TaskExtras";
+import { tr } from "@/lib/i18n";
 
 type Key = "title" | "status" | "due" | "priority" | "owner";
 const PRIO_RANK: Record<Priority, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
@@ -65,25 +66,25 @@ export function TableView({ cards, onOpen, canEdit, showProject, boardId }: { ca
     </th>
   );
 
-  if (!rows.length) return <p className="rounded-2xl border border-dashed border-line-strong px-6 py-10 text-center text-sm text-muted">No tasks match.</p>;
+  if (!rows.length) return <p className="rounded-2xl border border-dashed border-line-strong px-6 py-10 text-center text-sm text-muted">{tr("No tasks match.")}</p>;
 
   return (
     <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
       <table className="w-full text-sm" style={{ minWidth: 760 + fields.length * 140 }}>
         <thead>
           <tr className="border-b border-line text-left text-[11px] tracking-wide text-faint uppercase">
-            <Th k="title" className="pl-5">Task</Th>
-            <Th k="status">Status</Th>
-            <Th k="owner">People</Th>
-            <Th k="due">Due</Th>
-            <Th k="priority">Priority</Th>
-            <th className="px-3 py-2.5 font-semibold">Labels</th>
+            <Th k="title" className="pl-5">{tr("Task")}</Th>
+            <Th k="status">{tr("Status")}</Th>
+            <Th k="owner">{tr("People")}</Th>
+            <Th k="due">{tr("Due")}</Th>
+            <Th k="priority">{tr("Priority")}</Th>
+            <th className="px-3 py-2.5 font-semibold">{tr("Labels")}</th>
             {fields.map((f) => (
               <th key={f.id} className="px-3 py-2.5 font-semibold whitespace-nowrap">
                 {f.name}
               </th>
             ))}
-            {staff && <th className="px-3 py-2.5 pr-5 text-right font-semibold">Time</th>}
+            {staff && <th className="px-3 py-2.5 pr-5 text-right font-semibold">{tr("Time")}</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -173,7 +174,7 @@ export function TableView({ cards, onOpen, canEdit, showProject, boardId }: { ca
         </tbody>
       </table>
       <p className="border-t border-line px-5 py-2 text-[11px] text-faint">
-        {rows.length} task{rows.length === 1 ? "" : "s"} · click a column name to sort · {PRIORITY.urgent.label} first when sorting by priority
+        {tr("{n} tasks · click a column name to sort", { n: rows.length })}
       </p>
     </div>
   );

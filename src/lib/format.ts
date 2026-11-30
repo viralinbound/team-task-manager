@@ -1,4 +1,5 @@
 import type { Priority } from "./types";
+import { getLang, loc } from "./i18n";
 
 export const cn = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -22,26 +23,29 @@ export const dueState = (iso?: string, done?: boolean): DueState => {
 };
 
 export const dueLabel = (iso?: string) => {
-  if (!iso) return "No date";
+  const hi = getLang() === "hi";
+  if (!iso) return hi ? "कोई तारीख नहीं" : "No date";
   const n = daysUntil(iso);
-  if (n === 0) return "Today";
-  if (n === 1) return "Tomorrow";
-  if (n === -1) return "Yesterday";
-  if (n < 0) return `${-n} days overdue`;
-  if (n < 7) return new Date(iso).toLocaleDateString("en-IN", { weekday: "short" });
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  if (n === 0) return hi ? "आज" : "Today";
+  if (n === 1) return hi ? "कल" : "Tomorrow";
+  if (n === -1) return hi ? "कल (बीता)" : "Yesterday";
+  if (n < 0) return hi ? `${-n} दिन देर` : `${-n} days overdue`;
+  if (n < 7) return new Date(iso).toLocaleDateString(loc(), { weekday: "short" });
+  return new Date(iso).toLocaleDateString(loc(), { day: "numeric", month: "short" });
 };
 
-export const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+export const shortDate = (iso: string) => new Date(iso).toLocaleDateString(loc(), { day: "numeric", month: "short" });
 
 export const timeAgo = (iso: string) => {
+  const hi = getLang() === "hi";
   const s = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (s < 60) return "just now";
+  if (s < 60) return hi ? "अभी" : "just now";
   const m = Math.round(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return hi ? `${m} मिनट पहले` : `${m}m ago`;
   const h = Math.round(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return hi ? `${h} घंटे पहले` : `${h}h ago`;
   const d = Math.round(h / 24);
+  if (hi) return d === 1 ? "कल" : `${d} दिन पहले`;
   return d === 1 ? "yesterday" : `${d}d ago`;
 };
 
@@ -63,5 +67,6 @@ export const initials = (name: string) =>
 
 export const greeting = () => {
   const h = new Date().getHours();
+  if (getLang() === "hi") return h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या";
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 };

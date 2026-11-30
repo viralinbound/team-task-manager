@@ -7,6 +7,7 @@ import { Avatar, Button, Field, inputCls } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { LIVE, supabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 export default function LoginPage() {
   return LIVE ? <LiveLogin /> : <DemoLogin />;
@@ -33,20 +34,20 @@ function LiveLogin() {
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/30" />
         <span className="relative font-display text-2xl font-semibold">Workboard</span>
         <div className="relative mt-auto max-w-md">
-          <h1 className="font-display text-[44px] leading-[1.05] font-semibold">Every task has an owner. Every client knows where things stand.</h1>
+          <h1 className="font-display text-[44px] leading-[1.05] font-semibold">{tr("Every task has an owner. Every client knows where things stand.")}</h1>
           <p className="mt-5 text-[15px] leading-relaxed text-canvas/75">Assign work to people or teams, see your own day at a glance, and let clients approve work without a single WhatsApp follow-up.</p>
         </div>
       </div>
 
       <div className="flex items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-sm">
-          <h2 className="font-display text-3xl font-semibold">Sign in</h2>
+          <h2 className="font-display text-3xl font-semibold">{tr("Sign in")}</h2>
           {state === "sent" ? (
             <div className="mt-8 rounded-xl bg-ok-soft p-5 text-sm text-ok">
-              <p className="font-semibold">Check your email</p>
+              <p className="font-semibold">{tr("Check your email")}</p>
               <p className="mt-1">We sent a sign-in link to {email}. Open it on this device. It works once and expires in an hour.</p>
               <button onClick={() => setState("idle")} className="mt-3 text-xs font-semibold underline">
-                Use a different email
+                {tr("Use a different email")}
               </button>
             </div>
           ) : (
@@ -68,7 +69,7 @@ function LiveLogin() {
                   } else setState("sent");
                 }}
               >
-                <Field label="Email">
+                <Field label={tr("Email")}>
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" className={inputCls} />
                 </Field>
                 {error && <p className="rounded-lg bg-urgent-soft px-3 py-2 text-xs text-urgent">{error}</p>}
@@ -108,7 +109,7 @@ function DemoLogin() {
         <span className="relative font-display text-2xl font-semibold">Workboard</span>
 
         <div className="relative mt-auto max-w-md">
-          <h1 className="font-display text-[44px] leading-[1.05] font-semibold">Every task has an owner. Every client knows where things stand.</h1>
+          <h1 className="font-display text-[44px] leading-[1.05] font-semibold">{tr("Every task has an owner. Every client knows where things stand.")}</h1>
           <p className="mt-5 text-[15px] leading-relaxed text-canvas/75">Assign work to people or teams, see your own day at a glance, and let clients approve work without a single WhatsApp follow-up.</p>
           <div className="mt-8 flex items-center gap-3">
             <span className="flex -space-x-2">
@@ -119,7 +120,7 @@ function DemoLogin() {
                   <Avatar key={u.id} user={u} size={36} ring />
                 ))}
             </span>
-            <span className="text-sm text-canvas/75">Your whole team, one place.</span>
+            <span className="text-sm text-canvas/75">{tr("Your whole team, one place.")}</span>
           </div>
         </div>
       </div>
@@ -129,8 +130,8 @@ function DemoLogin() {
         <div className="w-full max-w-sm">
           {mode === "login" && (
             <>
-              <h2 className="font-display text-3xl font-semibold">Sign in</h2>
-              <p className="mt-1.5 text-sm text-muted">Welcome back. Use your work email.</p>
+              <h2 className="font-display text-3xl font-semibold">{tr("Sign in")}</h2>
+              <p className="mt-1.5 text-sm text-muted">{tr("Welcome back. Use your work email.")}</p>
               <form
                 className="mt-8 space-y-4"
                 onSubmit={(e) => {
@@ -138,19 +139,19 @@ function DemoLogin() {
                   enter("admin");
                 }}
               >
-                <Field label="Email">
+                <Field label={tr("Email")}>
                   <input type="email" placeholder="you@company.com" className={inputCls} />
                 </Field>
-                <Field label="Password">
+                <Field label={tr("Password")}>
                   <input type="password" placeholder="••••••••" className={inputCls} />
                 </Field>
                 <div className="flex justify-end">
                   <button type="button" onClick={() => setMode("forgot")} className="text-xs font-semibold text-brand hover:underline">
-                    Forgot password?
+                    {tr("Forgot password?")}
                   </button>
                 </div>
                 <Button type="submit" className="w-full">
-                  Sign in
+                  {tr("Sign in")}
                 </Button>
                 <div className="flex items-center gap-3 text-xs text-faint">
                   <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
@@ -162,13 +163,13 @@ function DemoLogin() {
                     <path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.9l4-3.1Z" />
                     <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8Z" />
                   </svg>
-                  Continue with Google
+                  {tr("Continue with Google")}
                 </Button>
               </form>
               <p className="mt-6 text-center text-xs text-muted">
                 Got an invite?{" "}
                 <button onClick={() => setMode("invite")} className="font-semibold text-brand hover:underline">
-                  Accept it here
+                  {tr("Accept it here")}
                 </button>
               </p>
             </>
@@ -176,10 +177,10 @@ function DemoLogin() {
 
           {mode === "forgot" && (
             <>
-              <h2 className="font-display text-3xl font-semibold">Reset password</h2>
+              <h2 className="font-display text-3xl font-semibold">{tr("Reset password")}</h2>
               <p className="mt-1.5 text-sm text-muted">We&apos;ll email you a link to set a new one.</p>
               {sent ? (
-                <p className="mt-8 rounded-xl bg-ok-soft p-4 text-sm text-ok">Check your inbox for the reset link.</p>
+                <p className="mt-8 rounded-xl bg-ok-soft p-4 text-sm text-ok">{tr("Check your inbox for the reset link.")}</p>
               ) : (
                 <form
                   className="mt-8 space-y-4"
@@ -188,11 +189,11 @@ function DemoLogin() {
                     setSent(true);
                   }}
                 >
-                  <Field label="Email">
+                  <Field label={tr("Email")}>
                     <input type="email" required placeholder="you@company.com" className={inputCls} />
                   </Field>
                   <Button type="submit" className="w-full">
-                    Send reset link
+                    {tr("Send reset link")}
                   </Button>
                 </form>
               )}
@@ -204,7 +205,7 @@ function DemoLogin() {
 
           {mode === "invite" && (
             <>
-              <h2 className="font-display text-3xl font-semibold">Join your team</h2>
+              <h2 className="font-display text-3xl font-semibold">{tr("Join your team")}</h2>
               <p className="mt-1.5 text-sm text-muted">Aarav Mehta invited you to Workboard as a Member of the Design team.</p>
               <form
                 className="mt-8 space-y-4"
@@ -213,14 +214,14 @@ function DemoLogin() {
                   enter("member");
                 }}
               >
-                <Field label="Full name">
-                  <input placeholder="Your name" className={inputCls} />
+                <Field label={tr("Full name")}>
+                  <input placeholder={tr("Your name")} className={inputCls} />
                 </Field>
-                <Field label="Create password" hint="At least 8 characters">
+                <Field label={tr("Create password")} hint={tr("At least 8 characters")}>
                   <input type="password" className={inputCls} />
                 </Field>
                 <Button type="submit" className="w-full">
-                  Create account
+                  {tr("Create account")}
                 </Button>
               </form>
               <button onClick={() => setMode("login")} className="mt-6 text-xs font-semibold text-brand hover:underline">
@@ -230,7 +231,7 @@ function DemoLogin() {
           )}
 
           <div className="mt-12 rounded-xl border border-dashed border-line-strong p-4">
-            <p className="text-xs font-semibold text-ink-soft">Prototype: jump straight in as</p>
+            <p className="text-xs font-semibold text-ink-soft">{tr("Prototype: jump straight in as")}</p>
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               {(["admin", "member", "client"] as const).map((r) => (
                 <button key={r} onClick={() => enter(r)} className={cn("rounded-lg border border-line bg-surface py-2 text-xs font-semibold capitalize hover:border-brand hover:text-brand")}>

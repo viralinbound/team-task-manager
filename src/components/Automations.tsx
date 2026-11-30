@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import type { Automation, AutomationAction, Board, Priority } from "@/lib/types";
 import { cn, PRIORITY } from "@/lib/format";
 import { Button, Icon, inputCls, Modal } from "./ui";
+import { tr } from "@/lib/i18n";
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `r-${Math.random().toString(36).slice(2)}`);
 
@@ -54,9 +55,9 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
   const sel = "h-8 rounded-lg border border-line bg-surface px-2 text-xs";
 
   return (
-    <Modal open onClose={onClose} label="Automations" width="max-w-3xl">
+    <Modal open onClose={onClose} label={tr("Automations")} width="max-w-3xl">
       <div className="border-b border-line px-6 pt-6 pb-4">
-        <h2 className="font-display text-2xl font-semibold">Automations</h2>
+        <h2 className="font-display text-2xl font-semibold">{tr("Automations")}</h2>
         <p className="mt-1 text-sm text-muted">Rules that do routine steps for you on “{board.name}”. They run when someone moves or creates a task, and each run is noted in the task's history.</p>
       </div>
 
@@ -65,22 +66,22 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
         {rules.map((r) => (
           <div key={r.id} className={cn("rounded-xl border p-4", r.enabled ? "border-line" : "border-dashed border-line opacity-60")}>
             <div className="flex items-center gap-2">
-              <input value={r.name} onChange={(e) => update(r.id, { name: e.target.value })} className={cn(inputCls, "h-9 font-semibold")} aria-label="Rule name" />
+              <input value={r.name} onChange={(e) => update(r.id, { name: e.target.value })} className={cn(inputCls, "h-9 font-semibold")} aria-label={tr("Rule name")} />
               <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold">
-                <input type="checkbox" checked={r.enabled} onChange={(e) => update(r.id, { enabled: e.target.checked })} className="accent-[var(--color-brand)]" /> On
+                <input type="checkbox" checked={r.enabled} onChange={(e) => update(r.id, { enabled: e.target.checked })} className="accent-[var(--color-brand)]" /> {tr("On")}
               </label>
-              <button onClick={() => confirm(`Delete the rule “${r.name}”?`) && setRules((x) => x.filter((y) => y.id !== r.id))} className="rounded p-1 text-faint hover:text-urgent" aria-label="Delete rule">
+              <button onClick={() => confirm(`Delete the rule “${r.name}”?`) && setRules((x) => x.filter((y) => y.id !== r.id))} className="rounded p-1 text-faint hover:text-urgent" aria-label={tr("Delete rule")}>
                 <Icon name="x" size={16} />
               </button>
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-semibold text-ink-soft">When</span>
+              <span className="font-semibold text-ink-soft">{tr("When")}</span>
               <select
                 value={r.trigger.type === "created" ? "created" : r.trigger.listId}
                 onChange={(e) => update(r.id, { trigger: e.target.value === "created" ? { type: "created" } : { type: "moved", listId: e.target.value } })}
                 className={sel}
-                aria-label="Trigger"
+                aria-label={tr("Trigger")}
               >
                 <option value="created">a task is created</option>
                 {lists.map((l) => (
@@ -95,7 +96,7 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
               {r.actions.map((a, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="w-10 font-semibold text-ink-soft">{i === 0 ? "then" : "and"}</span>
-                  <select value={a.type} onChange={(e) => setAction(r, i, blankAction(e.target.value as AutomationAction["type"]))} className={sel} aria-label="Action">
+                  <select value={a.type} onChange={(e) => setAction(r, i, blankAction(e.target.value as AutomationAction["type"]))} className={sel} aria-label={tr("Action")}>
                     {ACTIONS.map((x) => (
                       <option key={x.type} value={x.type}>
                         {x.label}
@@ -103,7 +104,7 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
                     ))}
                   </select>
                   {(a.type === "assign" || a.type === "notify") && (
-                    <select value={a.userId} onChange={(e) => setAction(r, i, { ...a, userId: e.target.value })} className={sel} aria-label="Person">
+                    <select value={a.userId} onChange={(e) => setAction(r, i, { ...a, userId: e.target.value })} className={sel} aria-label={tr("Person")}>
                       {people.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
@@ -112,16 +113,16 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
                     </select>
                   )}
                   {a.type === "priority" && (
-                    <select value={a.value} onChange={(e) => setAction(r, i, { ...a, value: e.target.value as Priority })} className={sel} aria-label="Priority">
+                    <select value={a.value} onChange={(e) => setAction(r, i, { ...a, value: e.target.value as Priority })} className={sel} aria-label={tr("Priority")}>
                       {(Object.keys(PRIORITY) as Priority[]).map((p) => (
                         <option key={p} value={p}>
-                          {PRIORITY[p].label}
+                          {tr(PRIORITY[p].label)}
                         </option>
                       ))}
                     </select>
                   )}
                   {a.type === "label" && (
-                    <select value={a.labelId} onChange={(e) => setAction(r, i, { ...a, labelId: e.target.value })} className={sel} aria-label="Label">
+                    <select value={a.labelId} onChange={(e) => setAction(r, i, { ...a, labelId: e.target.value })} className={sel} aria-label={tr("Label")}>
                       {s.labels.map((l) => (
                         <option key={l.id} value={l.id}>
                           {l.name}
@@ -130,7 +131,7 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
                     </select>
                   )}
                   {a.type === "move" && (
-                    <select value={a.listId} onChange={(e) => setAction(r, i, { ...a, listId: e.target.value })} className={sel} aria-label="Column">
+                    <select value={a.listId} onChange={(e) => setAction(r, i, { ...a, listId: e.target.value })} className={sel} aria-label={tr("Column")}>
                       {lists.map((l) => (
                         <option key={l.id} value={l.id}>
                           {l.name}
@@ -139,16 +140,16 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
                     </select>
                   )}
                   {a.type === "due_in" && (
-                    <input type="number" min={0} max={365} value={a.days} onChange={(e) => setAction(r, i, { ...a, days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })} className={cn(sel, "w-20")} aria-label="Days" />
+                    <input type="number" min={0} max={365} value={a.days} onChange={(e) => setAction(r, i, { ...a, days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })} className={cn(sel, "w-20")} aria-label={tr("Days")} />
                   )}
                   {a.type === "share" && (
-                    <select value={a.value ? "show" : "hide"} onChange={(e) => setAction(r, i, { ...a, value: e.target.value === "show" })} className={sel} aria-label="Client visibility">
+                    <select value={a.value ? "show" : "hide"} onChange={(e) => setAction(r, i, { ...a, value: e.target.value === "show" })} className={sel} aria-label={tr("Client visibility")}>
                       <option value="show">show to client</option>
                       <option value="hide">hide from client</option>
                     </select>
                   )}
                   {r.actions.length > 1 && (
-                    <button onClick={() => update(r.id, { actions: r.actions.filter((_, j) => j !== i) })} className="text-faint hover:text-urgent" aria-label="Remove action">
+                    <button onClick={() => update(r.id, { actions: r.actions.filter((_, j) => j !== i) })} className="text-faint hover:text-urgent" aria-label={tr("Remove action")}>
                       <Icon name="x" size={14} />
                     </button>
                   )}
@@ -183,7 +184,7 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
 
       <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
         <Button variant="ghost" onClick={onClose}>
-          Cancel
+          {tr("Cancel")}
         </Button>
         <Button
           onClick={() => {
@@ -194,7 +195,7 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
             onClose();
           }}
         >
-          Save rules
+          {tr("Save rules")}
         </Button>
       </div>
     </Modal>

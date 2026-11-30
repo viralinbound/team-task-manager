@@ -5,6 +5,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import type { Board, Doc } from "@/lib/types";
 import { cn, timeAgo } from "@/lib/format";
 import { Avatar, Button, Icon } from "./ui";
+import { tr } from "@/lib/i18n";
 
 /* ---------------- chat ---------------- */
 
@@ -29,13 +30,13 @@ export function ProjectChat({ board }: { board: Board }) {
     <div className="flex h-[min(70dvh,640px)] flex-col rounded-2xl border border-line bg-surface">
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <Icon name="chat" className="text-brand" />
-        <p className="text-sm font-semibold">Team chat</p>
+        <p className="text-sm font-semibold">{tr("Team chat")}</p>
         <span className="ml-auto flex items-center gap-1 text-[11px] text-faint">
-          <Icon name="lock" size={11} /> Only the team sees this
+          <Icon name="lock" size={11} /> {tr("Only the team sees this")}
         </span>
       </div>
       <div className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
-        {messages.length === 0 && <p className="py-10 text-center text-sm text-muted">No messages yet. Quick questions about this project go here instead of WhatsApp.</p>}
+        {messages.length === 0 && <p className="py-10 text-center text-sm text-muted">{tr("No messages yet. Quick questions about this project go here instead of WhatsApp.")}</p>}
         {messages.map((m, i) => {
           const who = userById(m.userId);
           const mine = m.userId === s.me.id;
@@ -54,7 +55,7 @@ export function ProjectChat({ board }: { board: Board }) {
                 <div className={cn("inline-block rounded-2xl px-3 py-2 text-left text-sm whitespace-pre-wrap", mine ? "bg-brand text-white" : "bg-sunken text-ink")}>{m.text}</div>
                 {(mine || s.me.role === "admin") && (
                   <button onClick={() => confirm("Delete this message?") && s.deleteMessage(m.id)} className="ml-1 text-[10px] text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100">
-                    Delete
+                    {tr("Delete")}
                   </button>
                 )}
               </div>
@@ -81,12 +82,12 @@ export function ProjectChat({ board }: { board: Board }) {
           }}
           rows={1}
           maxLength={4000}
-          placeholder="Message the team… (Enter to send, Shift+Enter for a new line)"
+          placeholder={tr("Message the team… (Enter to send, Shift+Enter for a new line)")}
           className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
-          aria-label="Message"
+          aria-label={tr("Message")}
         />
         <Button type="submit" disabled={!text.trim()}>
-          Send
+          {tr("Send")}
         </Button>
       </form>
     </div>
@@ -125,7 +126,7 @@ function render(md: string) {
 }
 
 export function DocView({ doc }: { doc: Doc }) {
-  return <div className="text-sm leading-relaxed text-ink" dangerouslySetInnerHTML={{ __html: render(doc.body) || '<p class="text-muted">Empty page.</p>' }} />;
+  return <div className="text-sm leading-relaxed text-ink" dangerouslySetInnerHTML={{ __html: render(doc.body) || '<p class="text-muted">{tr("Empty page.")}</p>' }} />;
 }
 
 /** Written pages for a project (brief, specs, meeting notes). Team edits; pages can be shared with the client. */
@@ -157,7 +158,7 @@ export function ProjectDocs({ board }: { board: Board }) {
     <div className="grid gap-4 lg:grid-cols-[260px_1fr] [&>*]:min-w-0">
       <aside className="rounded-2xl border border-line bg-surface">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <p className="text-sm font-semibold">Pages</p>
+          <p className="text-sm font-semibold">{tr("Pages")}</p>
           <button
             onClick={() => {
               const id = s.createDoc(board.id);
@@ -168,11 +169,11 @@ export function ProjectDocs({ board }: { board: Board }) {
             }}
             className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
           >
-            <Icon name="plus" size={14} /> New page
+            <Icon name="plus" size={14} /> {tr("New page")}
           </button>
         </div>
         <ul className="max-h-[60dvh] divide-y divide-line overflow-y-auto">
-          {docs.length === 0 && <li className="px-4 py-6 text-sm text-muted">No pages yet. Keep the brief, specs and meeting notes here.</li>}
+          {docs.length === 0 && <li className="px-4 py-6 text-sm text-muted">{tr("No pages yet. Keep the brief, specs and meeting notes here.")}</li>}
           {docs.map((d) => (
             <li key={d.id}>
               <button onClick={() => (setOpenId(d.id), setEditing(false))} className={cn("w-full px-4 py-2.5 text-left hover:bg-canvas/60", d.id === openId && "bg-brand-soft/50")}>
@@ -180,11 +181,11 @@ export function ProjectDocs({ board }: { board: Board }) {
                 <span className="flex items-center gap-1 text-[11px] text-muted">
                   {d.clientVisible ? (
                     <>
-                      <Icon name="eye" size={11} /> Shared with client
+                      <Icon name="eye" size={11} /> {tr("Shared with client")}
                     </>
                   ) : (
                     <>
-                      <Icon name="lock" size={11} /> Team only
+                      <Icon name="lock" size={11} /> {tr("Team only")}
                     </>
                   )}{" "}
                   · {timeAgo(d.updatedAt)}
@@ -197,10 +198,10 @@ export function ProjectDocs({ board }: { board: Board }) {
 
       <section className="rounded-2xl border border-line bg-surface">
         {!doc ? (
-          <p className="px-6 py-16 text-center text-sm text-muted">Pick a page, or create a new one.</p>
+          <p className="px-6 py-16 text-center text-sm text-muted">{tr("Pick a page, or create a new one.")}</p>
         ) : editing ? (
           <div className="space-y-3 p-5">
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} className="w-full border-0 bg-transparent font-display text-2xl font-semibold outline-none" aria-label="Page title" />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} className="w-full border-0 bg-transparent font-display text-2xl font-semibold outline-none" aria-label={tr("Page title")} />
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -208,12 +209,12 @@ export function ProjectDocs({ board }: { board: Board }) {
               maxLength={100000}
               placeholder={"Write here. Simple formatting:\n# Heading\n- bullet point\n**bold**\nLinks are clickable."}
               className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[13px] leading-relaxed outline-none focus:border-brand"
-              aria-label="Page text"
+              aria-label={tr("Page text")}
             />
             <div className="flex items-center gap-2">
-              <Button onClick={save}>Save</Button>
+              <Button onClick={save}>{tr("Save")}</Button>
               <Button variant="ghost" onClick={() => (setEditing(false), setTitle(doc.title), setBody(doc.body))}>
-                Cancel
+                {tr("Cancel")}
               </Button>
             </div>
           </div>
@@ -230,11 +231,11 @@ export function ProjectDocs({ board }: { board: Board }) {
               {board.clientId && (
                 <label className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold">
                   <input type="checkbox" checked={doc.clientVisible} onChange={(e) => s.saveDoc(doc.id, { clientVisible: e.target.checked })} className="accent-[var(--color-brand)]" />
-                  Share with client
+                  {tr("Share with client")}
                 </label>
               )}
               <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-                Edit
+                {tr("Edit")}
               </Button>
               <Button
                 variant="ghost"
@@ -245,7 +246,7 @@ export function ProjectDocs({ board }: { board: Board }) {
                   setOpenId(null);
                 }}
               >
-                Delete
+                {tr("Delete")}
               </Button>
             </div>
             <DocView doc={doc} />

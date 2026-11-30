@@ -6,6 +6,8 @@ import "@fontsource/fraunces/latin-600.css";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import { RegisterSW } from "@/components/RegisterSW";
+import { LangProvider } from "@/lib/i18n";
+import { AppLinks } from "@/components/AppLinks";
 
 export const metadata: Metadata = {
   title: "Workboard",
@@ -24,8 +26,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
-        <StoreProvider>{children}</StoreProvider>
+        <StoreProvider>
+          <LangProvider>{children}</LangProvider>
+        </StoreProvider>
         <RegisterSW />
+        <AppLinks />
       </body>
     </html>
   );

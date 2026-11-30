@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import type { Board, FieldDef, FieldType } from "@/lib/types";
 import { Button, Field, Icon, inputCls, Modal } from "./ui";
 import { AutomationsModal } from "./Automations";
+import { tr } from "@/lib/i18n";
 
 const TYPES: [FieldType, string][] = [
   ["text", "Text"],
@@ -30,14 +31,14 @@ export function ProjectTools({ board }: { board: Board }) {
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen((o) => !o)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold text-ink-soft hover:border-line-strong" aria-haspopup="menu" aria-expanded={open}>
-        <Icon name="settings" size={14} /> Project tools
+        <Icon name="settings" size={14} /> {tr("Project tools")}
       </button>
       {open && (
         <div role="menu" className="absolute right-0 z-40 mt-1.5 w-60 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
-          <MenuItem icon="rows" label="Custom fields" sub={`${board.fields?.length ?? 0} on this project`} onClick={() => (setModal("fields"), setOpen(false))} />
-          <MenuItem icon="sparkle" label="Automations" sub={`${board.automations?.filter((a) => a.enabled).length ?? 0} rules on`} onClick={() => (setModal("automations"), setOpen(false))} />
-          {s.me.role === "admin" && <MenuItem icon="clock" label="Hours budget" sub="Track logged time against a budget" onClick={() => (setModal("budget"), setOpen(false))} />}
-          <MenuItem icon="folder" label="Save as template" sub="Reuse these columns and tasks" onClick={() => (setModal("template"), setOpen(false))} />
+          <MenuItem icon="rows" label={tr("Custom fields")} sub={`${board.fields?.length ?? 0} on this project`} onClick={() => (setModal("fields"), setOpen(false))} />
+          <MenuItem icon="sparkle" label={tr("Automations")} sub={`${board.automations?.filter((a) => a.enabled).length ?? 0} rules on`} onClick={() => (setModal("automations"), setOpen(false))} />
+          {s.me.role === "admin" && <MenuItem icon="clock" label={tr("Hours budget")} sub={tr("Track logged time against a budget")} onClick={() => (setModal("budget"), setOpen(false))} />}
+          <MenuItem icon="folder" label={tr("Save as template")} sub={tr("Reuse these columns and tasks")} onClick={() => (setModal("template"), setOpen(false))} />
         </div>
       )}
       {modal === "fields" && <FieldsModal board={board} onClose={() => setModal(null)} />}
@@ -69,20 +70,20 @@ function FieldsModal({ board, onClose }: { board: Board; onClose: () => void }) 
   const update = (id: string, patch: Partial<FieldDef>) => setFields((f) => f.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   return (
-    <Modal open onClose={onClose} label="Custom fields" width="max-w-xl">
+    <Modal open onClose={onClose} label={tr("Custom fields")} width="max-w-xl">
       <div className="border-b border-line px-6 pt-6 pb-4">
-        <h2 className="font-display text-2xl font-semibold">Custom fields</h2>
+        <h2 className="font-display text-2xl font-semibold">{tr("Custom fields")}</h2>
         <p className="mt-1 text-sm text-muted">Extra details every task in “{board.name}” can have, such as budget, platform or go-live date. They show on each task and as columns in Table view.</p>
       </div>
       <div className="space-y-4 px-6 py-5">
-        {fields.length === 0 && <p className="text-sm text-muted">No custom fields yet.</p>}
+        {fields.length === 0 && <p className="text-sm text-muted">{tr("No custom fields yet.")}</p>}
         <ul className="space-y-2">
           {fields.map((f, i) => (
             <li key={f.id} className="rounded-xl border border-line p-3">
               <div className="flex items-center gap-2">
-                <input value={f.name} onChange={(e) => update(f.id, { name: e.target.value })} className={inputCls} aria-label="Field name" />
+                <input value={f.name} onChange={(e) => update(f.id, { name: e.target.value })} className={inputCls} aria-label={tr("Field name")} />
                 <span className="shrink-0 rounded-md bg-sunken px-2 py-1 text-[11px] font-semibold text-muted">{TYPES.find(([t]) => t === f.type)?.[1]}</span>
-                <button onClick={() => i > 0 && setFields((x) => { const c = [...x]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; })} disabled={i === 0} className="rounded p-1 text-faint hover:text-ink disabled:opacity-30" aria-label="Move up">
+                <button onClick={() => i > 0 && setFields((x) => { const c = [...x]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; })} disabled={i === 0} className="rounded p-1 text-faint hover:text-ink disabled:opacity-30" aria-label={tr("Move up")}>
                   ↑
                 </button>
                 <button onClick={() => confirm(`Remove “${f.name}”? Values already filled in on tasks are hidden.`) && setFields((x) => x.filter((y) => y.id !== f.id))} className="rounded p-1 text-faint hover:text-urgent" aria-label={`Remove ${f.name}`}>
@@ -93,9 +94,9 @@ function FieldsModal({ board, onClose }: { board: Board; onClose: () => void }) 
                 <input
                   value={(f.options ?? []).join(", ")}
                   onChange={(e) => update(f.id, { options: e.target.value.split(",").map((o) => o.trim()).filter(Boolean) })}
-                  placeholder="Choices, separated by commas"
+                  placeholder={tr("Choices, separated by commas")}
                   className={`${inputCls} mt-2 text-xs`}
-                  aria-label="Choices"
+                  aria-label={tr("Choices")}
                 />
               )}
             </li>
@@ -113,10 +114,10 @@ function FieldsModal({ board, onClose }: { board: Board; onClose: () => void }) 
             setOptions("");
           }}
         >
-          <p className="mb-2 text-xs font-semibold text-ink-soft">Add a field</p>
+          <p className="mb-2 text-xs font-semibold text-ink-soft">{tr("Add a field")}</p>
           <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Budget (₹)" className={inputCls} aria-label="New field name" />
-            <select value={type} onChange={(e) => setType(e.target.value as FieldType)} className={inputCls} aria-label="New field type">
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Budget (₹)" className={inputCls} aria-label={tr("New field name")} />
+            <select value={type} onChange={(e) => setType(e.target.value as FieldType)} className={inputCls} aria-label={tr("New field type")}>
               {TYPES.map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
@@ -124,15 +125,15 @@ function FieldsModal({ board, onClose }: { board: Board; onClose: () => void }) 
               ))}
             </select>
             <Button type="submit" variant="outline">
-              Add
+              {tr("Add")}
             </Button>
           </div>
-          {type === "select" && <input value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Choices, separated by commas: Instagram, Facebook, LinkedIn" className={`${inputCls} mt-2 text-xs`} />}
+          {type === "select" && <input value={options} onChange={(e) => setOptions(e.target.value)} placeholder={tr("Choices, separated by commas: Instagram, Facebook, LinkedIn")} className={`${inputCls} mt-2 text-xs`} />}
         </form>
       </div>
       <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
         <Button variant="ghost" onClick={onClose}>
-          Cancel
+          {tr("Cancel")}
         </Button>
         <Button
           onClick={() => {
@@ -140,7 +141,7 @@ function FieldsModal({ board, onClose }: { board: Board; onClose: () => void }) 
             onClose();
           }}
         >
-          Save fields
+          {tr("Save fields")}
         </Button>
       </div>
     </Modal>
@@ -156,7 +157,7 @@ function TemplateModal({ board, onClose }: { board: Board; onClose: () => void }
   const tasks = s.cards.filter((c) => c.boardId === board.id && !c.archived && lists.find((l) => l.id === c.listId)?.kind !== "done").length;
 
   return (
-    <Modal open onClose={onClose} label="Save as template" width="max-w-lg">
+    <Modal open onClose={onClose} label={tr("Save as template")} width="max-w-lg">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -166,7 +167,7 @@ function TemplateModal({ board, onClose }: { board: Board; onClose: () => void }
         }}
       >
         <div className="border-b border-line px-6 pt-6 pb-4">
-          <h2 className="font-display text-2xl font-semibold">Save as template</h2>
+          <h2 className="font-display text-2xl font-semibold">{tr("Save as template")}</h2>
           <p className="mt-1 text-sm text-muted">
             Copies the {lists.length} columns, {tasks} open task{tasks === 1 ? "" : "s"} (with subtasks, labels and priority) and {board.fields?.length ?? 0} custom field{(board.fields?.length ?? 0) === 1 ? "" : "s"}. People, dates, comments and files are not copied.
           </p>
@@ -176,10 +177,10 @@ function TemplateModal({ board, onClose }: { board: Board; onClose: () => void }
             <p className="rounded-xl bg-ok-soft p-4 text-sm text-ok">Saved. It now appears under “Start from” when anyone on the team creates a new project.</p>
           ) : (
             <>
-              <Field label="Template name">
+              <Field label={tr("Template name")}>
                 <input autoFocus value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
               </Field>
-              <Field label="Short description (optional)">
+              <Field label={tr("Short description (optional)")}>
                 <input value={blurb} onChange={(e) => setBlurb(e.target.value)} placeholder="e.g. Our standard 6-week website build" className={inputCls} />
               </Field>
             </>
@@ -187,9 +188,9 @@ function TemplateModal({ board, onClose }: { board: Board; onClose: () => void }
         </div>
         <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
           <Button type="button" variant="ghost" onClick={onClose}>
-            {saved ? "Close" : "Cancel"}
+            {saved ? tr("Close") : tr("Cancel")}
           </Button>
-          {!saved && <Button type="submit">Save template</Button>}
+          {!saved && <Button type="submit">{tr("Save template")}</Button>}
         </div>
       </form>
     </Modal>
@@ -203,7 +204,7 @@ function BudgetModal({ board, onClose }: { board: Board; onClose: () => void }) 
   const [hours, setHours] = useState(current === undefined ? "" : String(current));
   const used = s.timeEntries.filter((e) => e.boardId === board.id).reduce((n, e) => n + e.minutes, 0) / 60;
   return (
-    <Modal open onClose={onClose} label="Hours budget" width="max-w-md">
+    <Modal open onClose={onClose} label={tr("Hours budget")} width="max-w-md">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -214,19 +215,19 @@ function BudgetModal({ board, onClose }: { board: Board; onClose: () => void }) 
         }}
       >
         <div className="border-b border-line px-6 pt-6 pb-4">
-          <h2 className="font-display text-2xl font-semibold">Hours budget</h2>
+          <h2 className="font-display text-2xl font-semibold">{tr("Hours budget")}</h2>
           <p className="mt-1 text-sm text-muted">Team only. Logged so far on “{board.name}”: <b>{used.toFixed(1)} h</b>.</p>
         </div>
         <div className="px-6 py-5">
-          <Field label="Budgeted hours" hint="Leave empty for no budget">
+          <Field label={tr("Budgeted hours")} hint={tr("Leave empty for no budget")}>
             <input type="number" min={0} step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className={inputCls} />
           </Field>
         </div>
         <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </Button>
-          <Button type="submit">Save</Button>
+          <Button type="submit">{tr("Save")}</Button>
         </div>
       </form>
     </Modal>

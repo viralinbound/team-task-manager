@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import type { Priority, User } from "@/lib/types";
 import { cn, dueLabel, dueState, initials, PRIORITY } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 /* ---------- Icons: Lucide, mapped to the short names the screens use ---------- */
 const ICONS: Record<string, LucideIcon> = {
@@ -133,7 +134,7 @@ export function PriorityPill({ p, compact }: { p: Priority; compact?: boolean })
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full font-medium", s.bg, s.text, compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs")}>
       <span className={cn("h-1.5 w-1.5 rounded-full", s.dot)} />
-      {s.label}
+      {tr(s.label)}
     </span>
   );
 }
@@ -146,7 +147,7 @@ export function DueChip({ due, done, compact }: { due?: string; done?: boolean; 
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-md font-medium", tone, compact ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1 text-xs")}>
       <Icon name={done ? "check" : "clock"} size={compact ? 12 : 14} />
-      {done ? "Done" : dueLabel(due)}
+      {done ? tr("Done") : dueLabel(due)}
     </span>
   );
 }
@@ -185,9 +186,9 @@ export const inputCls =
 export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold text-ink-soft">{label}</span>
+      <span className="mb-1.5 block text-xs font-semibold text-ink-soft">{tr(label)}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-faint">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-faint">{tr(hint)}</span>}
     </label>
   );
 }
@@ -226,9 +227,9 @@ export function PageHeader({ eyebrow, title, children, sub }: { eyebrow?: string
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        {eyebrow && <p className="mb-1 text-xs font-semibold tracking-wide text-brand uppercase">{eyebrow}</p>}
-        <h1 className="font-display text-[28px] leading-tight font-semibold text-ink sm:text-[32px]">{title}</h1>
-        {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
+        {eyebrow && <p className="mb-1 text-xs font-semibold tracking-wide text-brand uppercase">{tr(eyebrow)}</p>}
+        <h1 className="font-display text-[28px] leading-tight font-semibold text-ink sm:text-[32px]">{tr(title)}</h1>
+        {sub && <p className="mt-1 text-sm text-muted">{tr(sub)}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -238,8 +239,8 @@ export function PageHeader({ eyebrow, title, children, sub }: { eyebrow?: string
 export function Empty({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (
     <div className="rounded-xl border border-dashed border-line-strong px-6 py-10 text-center">
-      <p className="text-sm font-semibold text-ink">{title}</p>
-      {sub && <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{sub}</p>}
+      <p className="text-sm font-semibold text-ink">{tr(title)}</p>
+      {sub && <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{tr(sub)}</p>}
       {children && <div className="mt-4">{children}</div>}
     </div>
   );
@@ -250,7 +251,7 @@ export function Panel({ title, action, children, className }: { title?: string; 
     <section className={cn("min-w-0 rounded-2xl border border-line bg-surface", className)}>
       {title && (
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-ink">{title}</h2>
+          <h2 className="text-sm font-semibold text-ink">{tr(title)}</h2>
           {action}
         </div>
       )}

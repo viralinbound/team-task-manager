@@ -6,6 +6,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import type { Attachment, Card } from "@/lib/types";
 import { cn, timeAgo } from "@/lib/format";
 import { Avatar, Button, Icon } from "./ui";
+import { tr } from "@/lib/i18n";
 
 /**
  * Design proofing: show an image full-size and let people click a spot to leave a numbered comment.
@@ -70,7 +71,7 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
       {/* image */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-white/10" aria-label="Close">
+          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-white/10" aria-label={tr("Close")}>
             <Icon name="back" />
           </button>
           <div className="min-w-0">
@@ -80,7 +81,7 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
           {!src ? (
-            <p className="text-sm text-canvas/60">Loading image…</p>
+            <p className="text-sm text-canvas/60">{tr("Loading image…")}</p>
           ) : (
             <div ref={img} className="relative inline-block cursor-crosshair select-none" onClick={place}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -120,20 +121,20 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
                       onChange={(e) => setText(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && (e.metaKey || e.ctrlKey) && save()}
                       rows={3}
-                      placeholder="What should change here?"
+                      placeholder={tr("What should change here?")}
                       className="w-full resize-none rounded-lg border border-line px-2.5 py-2 text-sm outline-none focus:border-brand"
                     />
                     <div className="mt-2 flex items-center gap-2">
                       {staff && (
                         <label className="flex items-center gap-1.5 text-[11px] text-muted">
-                          <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} className="accent-[var(--color-brand)]" /> Team only
+                          <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} className="accent-[var(--color-brand)]" /> {tr("Team only")}
                         </label>
                       )}
                       <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setDraft(null)}>
-                        Cancel
+                        {tr("Cancel")}
                       </Button>
                       <Button type="submit" size="sm" disabled={!text.trim()}>
-                        Pin it
+                        {tr("Pin it")}
                       </Button>
                     </div>
                   </form>
@@ -151,7 +152,7 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
             Feedback <span className="text-muted">· {open} open</span>
           </p>
           <label className="flex items-center gap-1.5 text-xs text-muted">
-            <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} className="accent-[var(--color-brand)]" /> Show resolved
+            <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} className="accent-[var(--color-brand)]" /> {tr("Show resolved")}
           </label>
         </div>
         <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
@@ -180,7 +181,7 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
                     )}
                     {(p.userId === s.me.id || s.me.role === "admin") && (
                       <button onClick={() => confirm("Delete this pin?") && s.removePin(p.id)} className="text-muted hover:text-urgent">
-                        Delete
+                        {tr("Delete")}
                       </button>
                     )}
                   </div>

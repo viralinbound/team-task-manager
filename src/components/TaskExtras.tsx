@@ -5,14 +5,15 @@ import { useHelpers, useStore } from "@/lib/store";
 import type { Card, FieldDef, FieldValue } from "@/lib/types";
 import { cn } from "@/lib/format";
 import { Avatar, Button, Icon, inputCls } from "./ui";
+import { loc, tr } from "@/lib/i18n";
 
 /* ---------------- custom fields ---------------- */
 
 export function fieldText(f: FieldDef, v: FieldValue | undefined): string {
   if (v === undefined || v === "") return "";
   if (f.type === "checkbox") return v ? "Yes" : "No";
-  if (f.type === "date") return new Date(`${v}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-  if (f.type === "number") return Number(v).toLocaleString("en-IN");
+  if (f.type === "date") return new Date(`${v}T00:00:00`).toLocaleDateString(loc(), { day: "numeric", month: "short", year: "numeric" });
+  if (f.type === "number") return Number(v).toLocaleString(loc());
   return String(v);
 }
 
@@ -65,7 +66,7 @@ export function CustomFields({ card, canEdit }: { card: Card; canEdit: boolean }
   if (!shown.length) return null;
   return (
     <section>
-      <h3 className="mb-2 text-xs font-semibold tracking-wide text-faint uppercase">Details</h3>
+      <h3 className="mb-2 text-xs font-semibold tracking-wide text-faint uppercase">{tr("Details")}</h3>
       <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
         {shown.map((f) => (
           <div key={f.id} className={cn("min-w-0", f.type === "checkbox" && "flex items-center gap-2")}>
@@ -148,9 +149,9 @@ export function TimeTracker({ card }: { card: Card }) {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-xs font-semibold tracking-wide text-faint uppercase">Time</h3>
+        <h3 className="text-xs font-semibold tracking-wide text-faint uppercase">{tr("Time")}</h3>
         <span className="text-xs text-muted">
-          {hm(total)} total{mine && mine !== total ? ` · ${hm(mine)} yours` : ""} · <Icon name="lock" size={11} className="inline" /> team only
+          {tr("{t} total", { t: hm(total) })}{mine && mine !== total ? ` · ${tr("{t} yours", { t: hm(mine) })}` : ""} · <Icon name="lock" size={11} className="inline" /> {tr("team only")}
         </span>
       </div>
 
@@ -169,7 +170,7 @@ export function TimeTracker({ card }: { card: Card }) {
               save({ cardId: card.id, startedAt: Date.now() });
             }}
           >
-            <Icon name="clock" size={14} /> Start timer
+            <Icon name="clock" size={14} /> {tr("Start timer")}
           </Button>
         )}
         <form
@@ -184,10 +185,10 @@ export function TimeTracker({ card }: { card: Card }) {
             setError("");
           }}
         >
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1h 30m" className="h-8 w-20 rounded-lg border border-line bg-surface px-2 text-xs" aria-label="Time spent" />
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What did you do? (optional)" className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-xs" aria-label="Note" />
+          <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1h 30m" className="h-8 w-20 rounded-lg border border-line bg-surface px-2 text-xs" aria-label={tr("Time spent")} />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("What did you do? (optional)")} className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-xs" aria-label="Note" />
           <Button type="submit" variant="outline" size="sm">
-            Log
+            {tr("Log")}
           </Button>
         </form>
       </div>
@@ -201,9 +202,9 @@ export function TimeTracker({ card }: { card: Card }) {
               <Avatar user={userById(e.userId)} size={20} />
               <span className="w-14 shrink-0 font-semibold">{hm(e.minutes)}</span>
               <span className="min-w-0 flex-1 truncate text-muted">{e.note || "—"}</span>
-              <span className="shrink-0 text-faint">{new Date(`${e.spentOn}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+              <span className="shrink-0 text-faint">{new Date(`${e.spentOn}T00:00:00`).toLocaleDateString(loc(), { day: "numeric", month: "short" })}</span>
               {(e.userId === s.me.id || s.me.role === "admin") && (
-                <button onClick={() => s.removeTime(e.id)} className="rounded p-0.5 text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100" aria-label="Remove entry">
+                <button onClick={() => s.removeTime(e.id)} className="rounded p-0.5 text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100" aria-label={tr("Remove entry")}>
                   <Icon name="x" size={13} />
                 </button>
               )}

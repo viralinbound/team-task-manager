@@ -9,12 +9,13 @@ import { AvatarStack, Button, Empty, Icon, inputCls, PageHeader, Progress } from
 import { AddProjectTile, ProjectCard } from "@/components/ProjectCard";
 import { useNewProject } from "@/components/NewProject";
 import { ImportTrello } from "@/components/ImportTrello";
+import { tr } from "@/lib/i18n";
 
 const STATUS: { key: "all" | NonNullable<Board["status"]>; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "active", label: "Active" },
-  { key: "on-hold", label: "On hold" },
-  { key: "completed", label: "Completed" },
+  { key: "all", label: tr("All") },
+  { key: "active", label: tr("Active") },
+  { key: "on-hold", label: tr("On hold") },
+  { key: "completed", label: tr("Completed") },
 ];
 
 export default function ProjectsPage() {
@@ -38,15 +39,15 @@ export default function ProjectsPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <PageHeader title="Projects" sub={`${visibleBoards.length} projects · ${new Set(visibleBoards.filter((b) => b.clientId).map((b) => b.clientId)).size} clients · ${visibleBoards.filter((b) => !b.clientId).length} internal`}>
+      <PageHeader title={tr("Projects")} sub={`${visibleBoards.length} projects · ${new Set(visibleBoards.filter((b) => b.clientId).map((b) => b.clientId)).size} clients · ${visibleBoards.filter((b) => !b.clientId).length} internal`}>
         {canCreate && (
           <Button variant="outline" onClick={() => setImporting(true)}>
-            <Icon name="download" size={16} /> Import from Trello
+            <Icon name="download" size={16} /> {tr("Import from Trello")}
           </Button>
         )}
         {canCreate && (
           <Button onClick={() => newProject()}>
-            <Icon name="plus" size={16} /> New project
+            <Icon name="plus" size={16} /> {tr("New project")}
           </Button>
         )}
       </PageHeader>
@@ -55,21 +56,21 @@ export default function ProjectsPage() {
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">
           <Icon name="search" size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects or clients" className={cn(inputCls, "pl-9")} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search projects or clients")} className={cn(inputCls, "pl-9")} />
         </div>
         <select value={client} onChange={(e) => setClient(e.target.value)} className="h-10 rounded-lg border border-line bg-surface px-3 text-sm">
-          <option value="">All clients</option>
+          <option value="">{tr("All clients")}</option>
           {s.clients.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-          <option value="internal">Internal</option>
+          <option value="internal">{tr("Internal")}</option>
         </select>
         <div className="inline-flex rounded-xl border border-line bg-surface p-1">
           {STATUS.map((st) => (
             <button key={st.key} onClick={() => setStatus(st.key)} className={cn("rounded-lg px-3 py-1.5 text-xs font-semibold", status === st.key ? "bg-ink text-canvas" : "text-ink-soft hover:bg-sunken")}>
-              {st.label} <span className="opacity-60">{count(st.key)}</span>
+              {tr(st.label)} <span className="opacity-60">{count(st.key)}</span>
             </button>
           ))}
         </div>
@@ -82,7 +83,7 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {list.length === 0 && !canCreate && <Empty title="No projects match" />}
+      {list.length === 0 && !canCreate && <Empty title={tr("No projects match")} />}
 
       {view === "grid" ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -97,13 +98,13 @@ export default function ProjectsPage() {
             <table className="w-full min-w-[820px] text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-[11px] tracking-wide text-faint uppercase">
-                  <th className="px-5 py-3 font-semibold">Project</th>
-                  <th className="px-3 py-3 font-semibold">Progress</th>
-                  <th className="px-3 py-3 text-right font-semibold">Open</th>
-                  <th className="px-3 py-3 text-right font-semibold">Overdue</th>
-                  <th className="px-3 py-3 font-semibold">Deadline</th>
-                  <th className="px-3 py-3 font-semibold">Team</th>
-                  <th className="px-5 py-3 font-semibold">Status</th>
+                  <th className="px-5 py-3 font-semibold">{tr("Project")}</th>
+                  <th className="px-3 py-3 font-semibold">{tr("Progress")}</th>
+                  <th className="px-3 py-3 text-right font-semibold">{tr("Open")}</th>
+                  <th className="px-3 py-3 text-right font-semibold">{tr("Overdue")}</th>
+                  <th className="px-3 py-3 font-semibold">{tr("Deadline")}</th>
+                  <th className="px-3 py-3 font-semibold">{tr("Team")}</th>
+                  <th className="px-5 py-3 font-semibold">{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -146,9 +147,9 @@ export default function ProjectsPage() {
                             (b.status ?? "active") === "active" ? "bg-ok-soft text-ok" : b.status === "on-hold" ? "bg-high-soft text-high" : "bg-sunken text-muted",
                           )}
                         >
-                          <option value="active">Active</option>
-                          <option value="on-hold">On hold</option>
-                          <option value="completed">Completed</option>
+                          <option value="active">{tr("Active")}</option>
+                          <option value="on-hold">{tr("On hold")}</option>
+                          <option value="completed">{tr("Completed")}</option>
                         </select>
                       </td>
                     </tr>
@@ -159,7 +160,7 @@ export default function ProjectsPage() {
           </div>
           {canCreate && (
             <button onClick={() => newProject()} className="flex w-full items-center gap-2 border-t border-line px-5 py-3.5 text-sm font-semibold text-muted hover:bg-canvas hover:text-brand">
-              <Icon name="plus" size={16} /> Add project
+              <Icon name="plus" size={16} /> {tr("Add project")}
             </button>
           )}
         </div>
