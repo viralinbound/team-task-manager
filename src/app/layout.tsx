@@ -7,7 +7,6 @@ import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import { RegisterSW } from "@/components/RegisterSW";
 import { LangProvider } from "@/lib/i18n";
-import { AppLinks } from "@/components/AppLinks";
 
 export const metadata: Metadata = {
   title: "Workboard",
@@ -30,7 +29,6 @@ export default function RootLayout({
           <LangProvider>{children}</LangProvider>
         </StoreProvider>
         <RegisterSW />
-        <AppLinks />
       </body>
     </html>
   );
