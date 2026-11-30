@@ -74,14 +74,14 @@ export default function Home() {
         const c = clientById(key);
         return (
           <section key={key} className="mb-10">
-            <div className="mb-3 flex items-center gap-3">
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
               {c?.image && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.image} alt="" className="h-7 w-7 rounded-md object-cover" />
               )}
               <h2 className="text-sm font-semibold text-ink-soft">{c ? c.name : tr("Internal")}</h2>
               {c && <span className="text-xs text-faint">{c.industry}</span>}
-              <span className="ml-auto flex items-center gap-3">
+              <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                 {canCreate && (
                   <button onClick={() => newProject({ clientId: c?.id })} className="flex items-center gap-1 text-xs font-semibold text-ink-soft hover:text-brand">
                     <Icon name="plus" size={14} /> {tr("Add project")}
