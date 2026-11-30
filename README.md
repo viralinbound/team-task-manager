@@ -67,3 +67,24 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · dnd-kit · lucide-re
 Note: Supabase's built-in email sender allows only a few sign-in emails per hour. Add your own SMTP (Authentication → Emails) before inviting the whole team.
 
 Placeholder photos: [pravatar.cc](https://pravatar.cc) (people) and [picsum.photos](https://picsum.photos) (covers).
+
+## Version 2 (finished) and Version 3 (started)
+
+Released 2026-11-30 (database update `20261130000011_v2_finish_v3_start.sql` applied). Any future copy of the database needs this migration before this code, or task and project saves fail.
+
+| Feature | Where |
+|---|---|
+| Google Drive / Docs / Figma links on tasks | Task → Attachments → Add link |
+| Personal calendar feed (Google / Outlook / Apple) | Settings → Calendar feed |
+| WhatsApp alerts | Settings → WhatsApp alerts (needs WhatsApp Business setup) |
+| Timeline (Gantt) view, start dates | Project → Timeline; task → Start date |
+| Workload view | Sidebar → Workload |
+| Automations ("when moved to X, do Y") | Project → Project tools → Automations |
+| Timesheets + CSV | Sidebar → Timesheets |
+| Client and project hours budgets (team only) | Client page → Budget; Project tools → Hours budget |
+| Team chat and project docs (docs can be shared with the client) | Project → Chat / Docs |
+| Smart assign suggestion | Unassigned task → "Suggest" |
+| AI risk check | Admin dashboard (needs ANTHROPIC_API_KEY) |
+| Slack posts, public API keys | Sidebar → Integrations |
+
+New server settings (all optional): `ANTHROPIC_API_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG`. Public API: `GET /api/v1/projects`, `GET|POST /api/v1/tasks` with `Authorization: Bearer wb_…`.

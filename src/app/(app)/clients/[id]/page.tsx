@@ -136,6 +136,7 @@ export default function ClientDetail() {
         </div>
 
         <div className="space-y-6">
+          {s.me.role === "admin" && <ClientBudgetPanel clientId={c.id} />}
           <Panel title="Contact">
             <dl className="space-y-3 px-5 py-4 text-sm">
               {[
@@ -212,5 +213,70 @@ export default function ClientDetail() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Internal hours budget and rate for a client, against time logged on all their projects. */
+function ClientBudgetPanel({ clientId }: { clientId: string }) {
+  const s = useStore();
+  const b = s.clientBudgets.find((x) => x.id === clientId);
+  const [editing, setEditing] = useState(false);
+  const [hours, setHours] = useState(b?.budgetHours?.toString() ?? "");
+  const [rate, setRate] = useState(b?.hourlyRate?.toString() ?? "");
+  const boards = new Set(s.boards.filter((x) => x.clientId === clientId).map((x) => x.id));
+  const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 8) + "01";
+  const all = s.timeEntries.filter((e) => boards.has(e.boardId));
+  const usedH = all.reduce((n, e) => n + e.minutes, 0) / 60;
+  const monthH = all.filter((e) => e.spentOn >= monthStart).reduce((n, e) => n + e.minutes, 0) / 60;
+  const money = (h: number) => (b?.hourlyRate ? `₹${Math.round(h * b.hourlyRate).toLocaleString("en-IN")}` : "");
+  const pct = b?.budgetHours ? usedH / b.budgetHours : 0;
+
+  return (
+    <Panel title="Budget (team only)" action={<button onClick={() => setEditing((v) => !v)} className="text-xs font-semibold text-brand hover:underline">{editing ? "Close" : "Edit"}</button>}>
+      <div className="space-y-3 p-5 text-sm">
+        {editing ? (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const h = hours.trim() === "" ? undefined : Math.max(0, Number(hours));
+              const r = rate.trim() === "" ? undefined : Math.max(0, Number(rate));
+              if ((h !== undefined && Number.isNaN(h)) || (r !== undefined && Number.isNaN(r))) return;
+              s.setClientBudget(clientId, { budgetHours: h, hourlyRate: r });
+              setEditing(false);
+            }}
+          >
+            <Field label="Budgeted hours (total)">
+              <input type="number" min={0} step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className={inputCls} />
+            </Field>
+            <Field label="Hourly rate (₹)">
+              <input type="number" min={0} step="50" value={rate} onChange={(e) => setRate(e.target.value)} className={inputCls} />
+            </Field>
+            <Button type="submit" size="sm">
+              Save
+            </Button>
+          </form>
+        ) : (
+          <>
+            <div className="flex justify-between">
+              <span className="text-muted">Logged, all time</span>
+              <span className="font-semibold">
+                {usedH.toFixed(1)} h{b?.budgetHours ? ` of ${b.budgetHours} h` : ""} {money(usedH) && <span className="font-normal text-muted">· {money(usedH)}</span>}
+              </span>
+            </div>
+            {b?.budgetHours ? <Progress value={Math.min(1, pct)} /> : null}
+            {pct > 1 && <p className="text-xs font-semibold text-urgent">Over budget by {(usedH - (b?.budgetHours ?? 0)).toFixed(1)} h</p>}
+            {pct > 0.8 && pct <= 1 && <p className="text-xs font-semibold text-high">{Math.round(pct * 100)}% of the budget used</p>}
+            <div className="flex justify-between">
+              <span className="text-muted">This month</span>
+              <span className="font-semibold">
+                {monthH.toFixed(1)} h {money(monthH) && <span className="font-normal text-muted">· {money(monthH)}</span>}
+              </span>
+            </div>
+            {!b?.budgetHours && !b?.hourlyRate && <p className="text-xs text-faint">Set a budget and rate to track cost. Clients never see this.</p>}
+          </>
+        )}
+      </div>
+    </Panel>
   );
 }

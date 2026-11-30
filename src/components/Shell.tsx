@@ -12,6 +12,8 @@ const staffNav = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/projects", label: "Projects", icon: "folder" },
   { href: "/my", label: "My tasks", icon: "me" },
+  { href: "/workload", label: "Workload", icon: "team" },
+  { href: "/timesheets", label: "Timesheets", icon: "clock" },
   { href: "/notifications", label: "Notifications", icon: "bell" },
   { href: "/search", label: "Search", icon: "search" },
 ];
@@ -19,6 +21,7 @@ const adminNav = [
   { href: "/admin", label: "Admin dashboard", icon: "chart" },
   { href: "/clients", label: "Clients", icon: "briefcase" },
   { href: "/team", label: "Team & people", icon: "team" },
+  { href: "/integrations", label: "Integrations", icon: "settings" },
 ];
 const clientNav = [
   { href: "/portal", label: "My projects", icon: "home" },
@@ -43,7 +46,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     const shared = path.startsWith("/notifications") || path.startsWith("/settings");
     if (isClient && !path.startsWith("/portal") && !shared) router.replace("/portal");
     if (!isClient && path.startsWith("/portal")) router.replace("/");
-    if (s.me.role !== "admin" && ["/admin", "/clients", "/team"].some((p) => path.startsWith(p))) router.replace("/");
+    if (s.me.role !== "admin" && ["/admin", "/clients", "/team", "/integrations"].some((p) => path.startsWith(p))) router.replace("/");
   }, [path, isClient, s.me.role, s.hydrated, router]);
 
   useEffect(() => setOpen(false), [path]);

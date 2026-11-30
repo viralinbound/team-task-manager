@@ -6,6 +6,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import { cn, daysUntil, dueState, timeAgo } from "@/lib/format";
 import { Avatar, Button, Chip, Icon, PageHeader, Panel, Progress } from "@/components/ui";
 import { hm } from "@/components/TaskExtras";
+import { RiskCheck } from "@/components/RiskCheck";
 
 export default function AdminDashboard() {
   const s = useStore();
@@ -258,6 +259,8 @@ export default function AdminDashboard() {
               })}
             </ul>
           </Panel>
+
+          <RiskCheck />
 
           <Panel title="Time logged this week" action={<span className="text-xs font-semibold text-muted">{hm(weekTotal)} total</span>}>
             {week.length === 0 ? (

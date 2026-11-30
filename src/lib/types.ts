@@ -49,6 +49,8 @@ export interface Board {
   status?: "active" | "on-hold" | "completed";
   /** Custom fields this project adds to every task. */
   fields?: FieldDef[];
+  /** "When X happens, do Y" rules for this project. */
+  automations?: Automation[];
 }
 
 export interface List {
@@ -149,6 +151,8 @@ export interface Card {
   repeat?: Repeat;
   /** Custom field values keyed by FieldDef.id. */
   custom?: Record<string, FieldValue>;
+  /** Start date (YYYY-MM-DD) for the Timeline view. */
+  start?: string;
 }
 
 /** A file on a task. Live: `path` points into the private "attachments" bucket. Demo: `url` is a local preview. */
@@ -160,6 +164,8 @@ export interface Attachment {
   path?: string;
   url?: string;
   thumb?: string;
+  /** A link to something stored elsewhere (Google Drive / Docs / Figma …) instead of an uploaded file. */
+  link?: string;
 }
 
 export interface ClientRequest {
@@ -197,4 +203,74 @@ export interface Label {
   id: string;
   name: string;
   color: string;
+}
+
+/* ---------------- Version 3 ---------------- */
+
+/** One automation rule on a project: when the trigger happens to a task, run the actions. */
+export type AutomationTrigger = { type: "moved"; listId: string } | { type: "created" };
+export type AutomationAction =
+  | { type: "assign"; userId: string }
+  | { type: "priority"; value: Priority }
+  | { type: "label"; labelId: string }
+  | { type: "notify"; userId: string }
+  | { type: "move"; listId: string }
+  | { type: "due_in"; days: number }
+  | { type: "share"; value: boolean };
+export interface Automation {
+  id: string;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationTrigger;
+  actions: AutomationAction[];
+}
+
+/** Team chat message on a project (never shown to clients). */
+export interface Message {
+  id: string;
+  boardId: string;
+  userId: string;
+  text: string;
+  at: string;
+}
+
+/** A written page on a project (brief, meeting notes, specs); can be shared with the client. */
+export interface Doc {
+  id: string;
+  boardId: string;
+  title: string;
+  body: string;
+  clientVisible: boolean;
+  updatedBy?: string;
+  updatedAt: string;
+}
+
+/** Internal money figures (team only). `id` equals the client / project id. */
+export interface ClientBudget {
+  id: string;
+  budgetHours?: number;
+  hourlyRate?: number;
+}
+export interface ProjectBudget {
+  id: string;
+  budgetHours?: number;
+}
+
+/** Public API key (admins). Only the hash is stored; the key is shown once. */
+export interface ApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  keyHash: string;
+  revoked: boolean;
+  createdBy?: string;
+  at: string;
+  lastUsedAt?: string;
+}
+
+/** Settings only the person themself can see. */
+export interface MyPrivate {
+  calendarToken: string;
+  phone?: string;
+  whatsappAlerts: boolean;
 }

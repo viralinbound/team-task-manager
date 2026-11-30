@@ -351,6 +351,7 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                     ))}
                 </select>
               )}
+              {canEdit && card.assigneeIds.length === 0 && <SmartAssign cardId={card.id} />}
               {!client && card.assignedBy && <p className="pt-1 text-xs text-faint">Assigned by {userById(card.assignedBy)?.name}</p>}
             </div>
           </Side>
@@ -384,6 +385,12 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                   )}
                 </div>
               )}
+            </Side>
+          )}
+
+          {canEdit && (
+            <Side label="Start date">
+              <input type="date" value={card.start ?? ""} max={card.due} onChange={(e) => s.updateCard(card.id, { start: e.target.value || undefined }, "changed the start date")} className={inputCls} />
             </Side>
           )}
 
@@ -492,5 +499,57 @@ function Side({ label, children }: { label: string; children: React.ReactNode })
       <p className="mb-1.5 text-xs font-semibold tracking-wide text-faint uppercase">{label}</p>
       {children}
     </div>
+  );
+}
+
+/**
+ * Smart assign: suggests who should take an unassigned task, without AI.
+ * Prefers people on the task's team and people whose job title matches the task's labels,
+ * then whoever has the fewest open (and overdue) tasks right now.
+ */
+function SmartAssign({ cardId }: { cardId: string }) {
+  const s = useStore();
+  const { isDone, boardById, teamById, labelById } = useHelpers();
+  const card = s.cards.find((c) => c.id === cardId);
+  if (!card) return null;
+  const board = boardById(card.boardId);
+  const today = new Date().toLocaleDateString("en-CA");
+  const labelWords = card.labels.map((l) => labelById(l)?.name.toLowerCase() ?? "");
+  const KEYWORDS: Record<string, string[]> = {
+    website: ["developer", "frontend", "full-stack", "designer"],
+    social: ["content", "writer", "marketer", "designer"],
+    ads: ["marketer", "performance"],
+    seo: ["content", "writer", "marketer"],
+    branding: ["designer"],
+    bug: ["developer", "frontend", "full-stack"],
+  };
+  const candidates = s.users
+    .filter((u) => (u.role === "admin" || u.role === "member") && board?.memberIds.includes(u.id))
+    .map((u) => {
+      const open = s.cards.filter((c) => !c.archived && !isDone(c) && c.assigneeIds.includes(u.id));
+      const overdue = open.filter((c) => c.due && c.due < today).length;
+      const onTeam = !!card.teamId && u.teamIds.includes(card.teamId);
+      const title = u.title.toLowerCase();
+      const skill = labelWords.some((w) => (KEYWORDS[w] ?? [w]).some((k) => title.includes(k)));
+      const score = open.length + overdue * 2 - (onTeam ? 4 : 0) - (skill ? 3 : 0) + (u.role === "admin" ? 2 : 0);
+      const why = [onTeam && `${teamById(card.teamId)?.name} team`, skill && "matching skills", `${open.length} open task${open.length === 1 ? "" : "s"}`].filter(Boolean).join(", ");
+      return { u, score, why };
+    })
+    .sort((a, b) => a.score - b.score);
+  const best = candidates[0];
+  if (!best) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => s.setAssignees(card.id, [best.u.id])}
+      className="mt-1.5 flex w-full items-center gap-2 rounded-lg border border-dashed border-brand/40 px-2.5 py-1.5 text-left text-xs hover:border-brand hover:bg-brand-soft/40"
+      title="Suggested from team, skills and current workload"
+    >
+      <Icon name="sparkle" size={14} className="shrink-0 text-brand" />
+      <span className="min-w-0">
+        <span className="block font-semibold">Suggest: {best.u.name.split(" ")[0]}</span>
+        <span className="block truncate text-muted">{best.why}</span>
+      </span>
+    </button>
   );
 }

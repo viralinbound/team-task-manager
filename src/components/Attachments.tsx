@@ -36,6 +36,9 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
   const [proof, setProof] = useState<Attachment | null>(null);
+  const [linking, setLinking] = useState(false);
+  const [link, setLink] = useState("");
+  const [linkError, setLinkError] = useState("");
   const client = s.me.role === "client";
   const openPins = (a: Attachment) => s.pins.filter((p) => p.attachmentId === a.id && p.cardId === card.id && !p.resolved && (!client || !p.internal)).length;
 
@@ -79,9 +82,14 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-xs font-semibold tracking-wide text-faint uppercase">Attachments {card.attachments.length > 0 && `(${card.attachments.length})`}</h3>
         {canEdit && (
+          <span className="flex items-center gap-3">
+          <button type="button" onClick={() => setLinking((v) => !v)} className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+            <Icon name="clip" size={14} /> Add link
+          </button>
           <button type="button" onClick={() => input.current?.click()} disabled={busy} className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline disabled:opacity-50">
             <Icon name={busy ? "clock" : "plus"} size={14} /> {busy ? "Uploading…" : "Add file"}
           </button>
+          </span>
         )}
         <input
           ref={input}
@@ -95,6 +103,31 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
         />
       </div>
 
+      {linking && canEdit && (
+        <form
+          className="mb-2 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            try {
+              const u = new URL(link.trim());
+              if (!/^https?:$/.test(u.protocol)) throw new Error();
+            } catch {
+              setLinkError("Paste a full link starting with https://");
+              return;
+            }
+            s.addLink(card.id, link);
+            setLink("");
+            setLinkError("");
+            setLinking(false);
+          }}
+        >
+          <input autoFocus value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a Google Drive, Docs, Sheets, Figma or Dropbox link" className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm outline-none focus:border-brand" aria-label="Link" />
+          <button type="submit" className="h-9 rounded-lg border border-line px-3 text-xs font-semibold hover:border-brand hover:text-brand">
+            Add
+          </button>
+        </form>
+      )}
+      {linkError && <p className="mb-2 text-xs text-urgent">{linkError}</p>}
       {card.attachments.length === 0 ? (
         <button
           type="button"
@@ -112,7 +145,7 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{a.name}</span>
                   <span className="text-xs text-faint">
-                    {a.name.split(".").pop()?.toUpperCase()} · {a.size}
+                    {a.link ? `Link · ${a.size}` : `${a.name.split(".").pop()?.toUpperCase()} · ${a.size}`}
                   </span>
                 </span>
               </button>

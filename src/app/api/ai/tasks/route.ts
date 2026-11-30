@@ -1,10 +1,9 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { NO_KEY, staffOnly } from "@/lib/ai";
 
 /**
  * AI quick-add: turns plain words ("Priya to send the logo options by Friday, urgent")
@@ -56,29 +55,9 @@ The person will review and edit your drafts before anything is saved, so be accu
 - Use only ids from the lists given; never make up an id.
 - If the text has no actionable work, return an empty task list and say why in the note.`;
 
-async function staffOnly(): Promise<string | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null; // demo mode (no database): local use only
-  const store = await cookies();
-  const sb = createServerClient(url, key, {
-    cookies: {
-      getAll: () => store.getAll(),
-      setAll: (list: { name: string; value: string; options: CookieOptions }[]) => list.forEach(({ name, value, options }) => store.set(name, value, options)),
-    },
-  });
-  const {
-    data: { user },
-  } = await sb.auth.getUser();
-  if (!user) return "Please sign in again.";
-  const { data } = await sb.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!data || !["admin", "member"].includes(data.role)) return "Only team members can use AI quick-add.";
-  return null;
-}
-
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: "AI quick-add isn't switched on yet: an admin needs to add an ANTHROPIC_API_KEY to the server settings." }, { status: 503 });
+    return NextResponse.json({ error: NO_KEY }, { status: 503 });
   }
   const denied = await staffOnly();
   if (denied) return NextResponse.json({ error: denied }, { status: 401 });

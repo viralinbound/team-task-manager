@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { useHelpers, useStore } from "@/lib/store";
 import { Kanban } from "@/components/Kanban";
 import { CardModal } from "@/components/CardModal";
+import { DocView } from "@/components/ProjectSpace";
 import { Button, Empty, Icon } from "@/components/ui";
 
 export default function PortalBoard() {
@@ -53,6 +54,23 @@ function Inner() {
       </div>
       <p className="mb-4 text-sm text-muted">You can see progress, comment, and approve items in the Client Approval column.</p>
       <Kanban boardId={board.id} onOpen={open} client />
+      {s.docs.some((d) => d.boardId === board.id && d.clientVisible) && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-semibold">Shared pages</h2>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {s.docs
+              .filter((d) => d.boardId === board.id && d.clientVisible)
+              .map((d) => (
+                <details key={d.id} className="rounded-2xl border border-line bg-surface p-5">
+                  <summary className="cursor-pointer font-semibold">{d.title}</summary>
+                  <div className="mt-3">
+                    <DocView doc={d} />
+                  </div>
+                </details>
+              ))}
+          </div>
+        </section>
+      )}
       <CardModal cardId={openId} onClose={() => open(null)} client />
     </div>
   );

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import type { Board, FieldDef, FieldType } from "@/lib/types";
 import { Button, Field, Icon, inputCls, Modal } from "./ui";
+import { AutomationsModal } from "./Automations";
 
 const TYPES: [FieldType, string][] = [
   ["text", "Text"],
@@ -17,7 +18,8 @@ const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? c
 /** "⋯" menu on a project: custom fields and save-as-template. Staff only. */
 export function ProjectTools({ board }: { board: Board }) {
   const [open, setOpen] = useState(false);
-  const [modal, setModal] = useState<"fields" | "template" | null>(null);
+  const [modal, setModal] = useState<"fields" | "template" | "automations" | "budget" | null>(null);
+  const s = useStore();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const h = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
@@ -33,11 +35,15 @@ export function ProjectTools({ board }: { board: Board }) {
       {open && (
         <div role="menu" className="absolute right-0 z-40 mt-1.5 w-60 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
           <MenuItem icon="rows" label="Custom fields" sub={`${board.fields?.length ?? 0} on this project`} onClick={() => (setModal("fields"), setOpen(false))} />
+          <MenuItem icon="sparkle" label="Automations" sub={`${board.automations?.filter((a) => a.enabled).length ?? 0} rules on`} onClick={() => (setModal("automations"), setOpen(false))} />
+          {s.me.role === "admin" && <MenuItem icon="clock" label="Hours budget" sub="Track logged time against a budget" onClick={() => (setModal("budget"), setOpen(false))} />}
           <MenuItem icon="folder" label="Save as template" sub="Reuse these columns and tasks" onClick={() => (setModal("template"), setOpen(false))} />
         </div>
       )}
       {modal === "fields" && <FieldsModal board={board} onClose={() => setModal(null)} />}
       {modal === "template" && <TemplateModal board={board} onClose={() => setModal(null)} />}
+      {modal === "automations" && <AutomationsModal board={board} onClose={() => setModal(null)} />}
+      {modal === "budget" && <BudgetModal board={board} onClose={() => setModal(null)} />}
     </div>
   );
 }
@@ -184,6 +190,43 @@ function TemplateModal({ board, onClose }: { board: Board; onClose: () => void }
             {saved ? "Close" : "Cancel"}
           </Button>
           {!saved && <Button type="submit">Save template</Button>}
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/** Hours budget for one project (internal; admins set it, the team sees usage). */
+function BudgetModal({ board, onClose }: { board: Board; onClose: () => void }) {
+  const s = useStore();
+  const current = s.projectBudgets.find((b) => b.id === board.id)?.budgetHours;
+  const [hours, setHours] = useState(current === undefined ? "" : String(current));
+  const used = s.timeEntries.filter((e) => e.boardId === board.id).reduce((n, e) => n + e.minutes, 0) / 60;
+  return (
+    <Modal open onClose={onClose} label="Hours budget" width="max-w-md">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = hours.trim() === "" ? undefined : Math.max(0, Number(hours));
+          if (v !== undefined && Number.isNaN(v)) return;
+          s.setProjectBudget(board.id, v);
+          onClose();
+        }}
+      >
+        <div className="border-b border-line px-6 pt-6 pb-4">
+          <h2 className="font-display text-2xl font-semibold">Hours budget</h2>
+          <p className="mt-1 text-sm text-muted">Team only. Logged so far on “{board.name}”: <b>{used.toFixed(1)} h</b>.</p>
+        </div>
+        <div className="px-6 py-5">
+          <Field label="Budgeted hours" hint="Leave empty for no budget">
+            <input type="number" min={0} step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className={inputCls} />
+          </Field>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit">Save</Button>
         </div>
       </form>
     </Modal>

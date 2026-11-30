@@ -12,6 +12,8 @@ import { TableView } from "@/components/TableView";
 import { CalendarView } from "@/components/CalendarView";
 import { ProjectTools } from "@/components/ProjectTools";
 import { QuickAdd } from "@/components/QuickAdd";
+import { TimelineView } from "@/components/TimelineView";
+import { ProjectChat, ProjectDocs } from "@/components/ProjectSpace";
 import { Avatar, AvatarStack, Empty, Icon } from "@/components/ui";
 
 export default function BoardPage() {
@@ -30,7 +32,7 @@ function BoardInner() {
   const path = usePathname();
   const params = useSearchParams();
   const openId = params.get("card");
-  const view = (params.get("view") as "board" | "table" | "calendar" | null) ?? "board";
+  const view = (params.get("view") as "board" | "table" | "calendar" | "timeline" | "chat" | "docs" | null) ?? "board";
   const [who, setWho] = useState<string>("");
   const [label, setLabel] = useState<string>("");
   const [due, setDue] = useState<"" | "overdue" | "week">("");
@@ -106,12 +108,15 @@ function BoardInner() {
 
       {/* filters */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="mr-1 inline-flex rounded-lg border border-line bg-surface p-0.5" role="tablist" aria-label="View">
+        <div className="scroll-thin mr-1 flex max-w-full overflow-x-auto rounded-lg border border-line bg-surface p-0.5" role="tablist" aria-label="View">
           {(
             [
               ["board", "Board", "grid"],
               ["table", "Table", "table"],
               ["calendar", "Calendar", "calendar"],
+              ["timeline", "Timeline", "rows"],
+              ["chat", "Chat", "chat"],
+              ["docs", "Docs", "list"],
             ] as const
           ).map(([v, l, ic]) => (
             <button
@@ -119,7 +124,7 @@ function BoardInner() {
               role="tab"
               aria-selected={view === v}
               onClick={() => setView(v)}
-              className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold", view === v ? "bg-ink text-white" : "text-ink-soft hover:bg-sunken")}
+              className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap", view === v ? "bg-ink text-white" : "text-ink-soft hover:bg-sunken")}
             >
               <Icon name={ic} size={14} /> {l}
             </button>
@@ -196,6 +201,9 @@ function BoardInner() {
       {view === "board" && <Kanban boardId={board.id} onOpen={open} dim={filtering ? dim : undefined} />}
       {view === "table" && <TableView cards={visibleCards} onOpen={open} canEdit={s.me.role !== "viewer"} boardId={board.id} />}
       {view === "calendar" && <CalendarView cards={visibleCards} onOpen={open} />}
+      {view === "timeline" && <TimelineView cards={visibleCards} onOpen={open} />}
+      {view === "chat" && <ProjectChat board={board} />}
+      {view === "docs" && <ProjectDocs board={board} />}
       <CardModal cardId={openId} onClose={() => open(null)} />
       {quickAdd && <QuickAdd board={board} onClose={() => setQuickAdd(false)} />}
     </div>

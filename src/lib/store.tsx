@@ -16,6 +16,13 @@ import type {
   FieldValue,
   Pin,
   TimeEntry,
+  ApiKey,
+  Automation,
+  ClientBudget,
+  Doc,
+  Message,
+  MyPrivate,
+  ProjectBudget,
   Client,
   ClientRequest,
   Label,
@@ -48,6 +55,12 @@ interface Data {
   templates: ProjectTemplate[];
   timeEntries: TimeEntry[];
   pins: Pin[];
+  messages: Message[];
+  docs: Doc[];
+  clientBudgets: ClientBudget[];
+  projectBudgets: ProjectBudget[];
+  apiKeys: ApiKey[];
+  myPrivate: MyPrivate | null;
   currentUserId: string;
 }
 
@@ -60,7 +73,7 @@ const uid = (_prefix: string) =>
     ? crypto.randomUUID()
     : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (ch) => (+ch ^ (Math.random() * 16) >> (+ch / 4)).toString(16));
 
-const EMPTY: Data = { users: [], teams: [], clients: [], boards: [], lists: [], cards: [], labels: [], requests: [], notifications: [], activity: [], templates: [], timeEntries: [], pins: [], currentUserId: "" };
+const EMPTY: Data = { users: [], teams: [], clients: [], boards: [], lists: [], cards: [], labels: [], requests: [], notifications: [], activity: [], templates: [], timeEntries: [], pins: [], messages: [], docs: [], clientBudgets: [], projectBudgets: [], apiKeys: [], myPrivate: null, currentUserId: "" };
 const NOBODY: User = { id: "", name: "", email: "", role: "viewer", title: "", teamIds: [], color: "#1f6f5c" };
 
 const DAY_MS = 86_400_000;
@@ -123,6 +136,74 @@ function applyRepeats(prev: Data, next: Data): Data {
   return changed ? { ...next, cards: [...cards, ...spawned] } : next;
 }
 
+/** A readable name for a pasted link: "Google Doc", "Figma file", ... */
+export function linkLabel(u: URL): string {
+  const h = u.hostname.replace(/^www\./, "");
+  if (h === "docs.google.com") return u.pathname.startsWith("/spreadsheets") ? "Google Sheet" : u.pathname.startsWith("/presentation") ? "Google Slides" : u.pathname.startsWith("/forms") ? "Google Form" : "Google Doc";
+  if (h === "drive.google.com") return u.pathname.includes("/folders/") ? "Google Drive folder" : "Google Drive file";
+  if (h.endsWith("figma.com")) return "Figma file";
+  if (h.endsWith("dropbox.com")) return "Dropbox file";
+  if (h.endsWith("canva.com")) return "Canva design";
+  if (h.endsWith("notion.so") || h.endsWith("notion.site")) return "Notion page";
+  if (h.endsWith("youtube.com") || h === "youtu.be") return "YouTube video";
+  if (h.endsWith("loom.com")) return "Loom video";
+  return h;
+}
+
+/**
+ * Project automations ("when a task moves to Client Approval, assign Dev and notify Aarav").
+ * Runs only on changes made in this browser (server reloads bypass it), so a rule fires once,
+ * by the person whose action triggered it, and its effects are saved like any other edit.
+ */
+function applyAutomations(prev: Data, next: Data): Data {
+  if (prev === next || prev.cards === next.cards) return next;
+  const before = new Map(prev.cards.map((c) => [c.id, c]));
+  const boards = new Map(next.boards.map((b) => [b.id, b]));
+  const listOnBoard = (listId: string, boardId: string) => next.lists.some((l) => l.id === listId && l.boardId === boardId);
+  const notes: Notification[] = [];
+  let changed = false;
+  const cards = next.cards.map((c) => {
+    const rules = boards.get(c.boardId)?.automations?.filter((r) => r.enabled);
+    if (!rules?.length) return c;
+    const old = before.get(c.id);
+    const fired = rules.filter((r) => (r.trigger.type === "created" ? !old : !!old && old.listId !== c.listId && r.trigger.listId === c.listId));
+    if (!fired.length) return c;
+    changed = true;
+    const x: Card = { ...c, assigneeIds: [...c.assigneeIds], labels: [...c.labels] };
+    for (const r of fired) {
+      for (const a of r.actions) {
+        switch (a.type) {
+          case "assign":
+            if (!x.assigneeIds.includes(a.userId)) x.assigneeIds.push(a.userId);
+            break;
+          case "priority":
+            x.priority = a.value;
+            break;
+          case "label":
+            if (!x.labels.includes(a.labelId)) x.labels.push(a.labelId);
+            break;
+          case "move":
+            if (listOnBoard(a.listId, x.boardId)) x.listId = a.listId;
+            break;
+          case "due_in":
+            x.due = new Date(Date.now() + a.days * 86_400_000).toISOString().slice(0, 10);
+            break;
+          case "share":
+            x.clientVisible = a.value;
+            break;
+          case "notify":
+            if (a.userId !== next.currentUserId)
+              notes.push({ id: uid("n"), userId: a.userId, text: `“${x.title}”: ${r.name}`, at: now(), read: false, href: `/boards/${x.boardId}?card=${x.id}`, kind: "team" });
+            break;
+        }
+      }
+    }
+    x.history = [{ at: now(), userId: next.currentUserId, text: `automation ran: ${fired.map((r) => r.name).join(", ")}` }, ...x.history];
+    return x;
+  });
+  return changed ? { ...next, cards, notifications: [...notes, ...next.notifications] } : next;
+}
+
 const initial = (): Data => (LIVE ? EMPTY : {
   users: seed.users,
   teams: seed.teams,
@@ -137,6 +218,12 @@ const initial = (): Data => (LIVE ? EMPTY : {
   templates: [],
   timeEntries: [],
   pins: [],
+  messages: [],
+  docs: [],
+  clientBudgets: [],
+  projectBudgets: [],
+  apiKeys: [],
+  myPrivate: null,
   currentUserId: "u-admin",
 });
 
@@ -144,7 +231,10 @@ function useStoreValue() {
   const [data, setDataRaw] = useState<Data>(initial);
   // Every change passes through here so recurring tasks behave the same everywhere (drag, status menu, client approval).
   const setData = useCallback((next: Data | ((d: Data) => Data)) => {
-    setDataRaw((prev) => applyRepeats(prev, typeof next === "function" ? next(prev) : next));
+    setDataRaw((prev) => {
+      const n = typeof next === "function" ? next(prev) : next;
+      return applyRepeats(prev, applyAutomations(prev, n));
+    });
   }, []);
   const [hydrated, setHydrated] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -178,7 +268,7 @@ function useStoreValue() {
         return;
       }
       synced.current = d;
-      setData(d);
+      setDataRaw(d); // remote data: no automations or repeat logic
       setLoadError(null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e));
@@ -195,7 +285,7 @@ function useStoreValue() {
     }
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setData({ ...initial(), ...JSON.parse(raw) }); // older saved demos lack newer collections
+      if (raw) setDataRaw({ ...initial(), ...JSON.parse(raw) }); // older saved demos lack newer collections
     } catch {
       /* storage blocked: run on seed data */
     }
@@ -705,6 +795,65 @@ ${m.text}`.slice(0, 10000), internal: true, at: m.at || now() })),
     togglePin: (id: string) => setData((d) => ({ ...d, pins: d.pins.map((p) => (p.id === id ? { ...p, resolved: !p.resolved } : p)) })),
     removePin: (id: string) => setData((d) => ({ ...d, pins: d.pins.filter((p) => p.id !== id) })),
 
+    /* ---------------- Version 3 ---------------- */
+    setAutomations: (boardId: string, automations: Automation[]) =>
+      setData((d) => ({ ...d, boards: d.boards.map((b) => (b.id === boardId ? { ...b, automations } : b)) })),
+
+    sendMessage: (boardId: string, text: string) =>
+      setData((d) => (text.trim() ? { ...d, messages: [...d.messages, { id: uid("msg"), boardId, userId: d.currentUserId, text: text.trim().slice(0, 4000), at: now() }] } : d)),
+    deleteMessage: (id: string) => setData((d) => ({ ...d, messages: d.messages.filter((m) => m.id !== id) })),
+
+    createDoc: (boardId: string, title = "Untitled page") => {
+      const id = uid("doc");
+      setData((d) => ({ ...d, docs: [...d.docs, { id, boardId, title, body: "", clientVisible: false, updatedBy: d.currentUserId, updatedAt: now() }] }));
+      return id;
+    },
+    saveDoc: (id: string, patch: Partial<Pick<Doc, "title" | "body" | "clientVisible">>) =>
+      setData((d) => ({ ...d, docs: d.docs.map((x) => (x.id === id ? { ...x, ...patch, updatedBy: d.currentUserId, updatedAt: now() } : x)) })),
+    deleteDoc: (id: string) => setData((d) => ({ ...d, docs: d.docs.filter((x) => x.id !== id) })),
+
+    setClientBudget: (clientId: string, patch: Omit<ClientBudget, "id">) =>
+      setData((d) => {
+        const has = d.clientBudgets.some((b) => b.id === clientId);
+        return { ...d, clientBudgets: has ? d.clientBudgets.map((b) => (b.id === clientId ? { ...b, ...patch } : b)) : [...d.clientBudgets, { id: clientId, ...patch }] };
+      }),
+    setProjectBudget: (boardId: string, budgetHours: number | undefined) =>
+      setData((d) => {
+        const has = d.projectBudgets.some((b) => b.id === boardId);
+        return { ...d, projectBudgets: has ? d.projectBudgets.map((b) => (b.id === boardId ? { ...b, budgetHours } : b)) : [...d.projectBudgets, { id: boardId, budgetHours }] };
+      }),
+
+    /** New API key: returns the full key once; only its SHA-256 hash is kept. */
+    createApiKey: async (keyName: string): Promise<string> => {
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      const key = `wb_${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+      const keyHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+      setData((d) => ({ ...d, apiKeys: [{ id: uid("key"), name: keyName.trim().slice(0, 80) || "API key", prefix: key.slice(0, 10), keyHash, revoked: false, createdBy: d.currentUserId, at: now() }, ...d.apiKeys] }));
+      return key;
+    },
+    revokeApiKey: (id: string) => setData((d) => ({ ...d, apiKeys: d.apiKeys.map((k) => (k.id === id ? { ...k, revoked: true } : k)) })),
+
+    /** Private settings (calendar feed, WhatsApp). Created on first use. */
+    setPrivate: (patch: Partial<MyPrivate>) =>
+      setData((d) => ({ ...d, myPrivate: { calendarToken: d.myPrivate?.calendarToken ?? uid("cal"), whatsappAlerts: false, ...d.myPrivate, ...patch } })),
+    resetCalendarLink: () => setData((d) => ({ ...d, myPrivate: { whatsappAlerts: false, ...d.myPrivate, calendarToken: uid("cal") } })),
+
+    /** Attach a link (Google Drive, Docs, Sheets, Figma, Dropbox ...) instead of uploading a file. */
+    addLink: (cardId: string, url: string, linkName?: string) =>
+      setData((d) => {
+        let clean: URL;
+        try {
+          clean = new URL(url.trim());
+        } catch {
+          return d;
+        }
+        if (!/^https?:$/.test(clean.protocol)) return d;
+        const label = linkName?.trim() || linkLabel(clean);
+        const att = { id: uid("a"), name: label, size: clean.hostname.replace(/^www\./, ""), link: clean.toString() };
+        return { ...d, cards: patchCard(d, cardId, { attachments: [...(d.cards.find((c) => c.id === cardId)?.attachments ?? []), att] }, `linked ${label}`) };
+      }),
+
     removeTime: (id: string) => setData((d) => ({ ...d, timeEntries: d.timeEntries.filter((e) => e.id !== id) })),
 
     /** Upload files to a task. Live: private storage bucket; demo: in-browser previews. */
@@ -732,7 +881,7 @@ ${m.text}`.slice(0, 10000), internal: true, at: m.at || now() })),
       if (LIVE && a.path) enqueue(() => deleteFile(a.path!));
     },
     /** A link that opens the file: a short-lived signed link when live. */
-    fileUrl: async (a: Attachment) => (LIVE && a.path ? attachmentUrl(a.path) : a.url ?? a.thumb ?? ""),
+    fileUrl: async (a: Attachment) => (a.link ? a.link : LIVE && a.path ? attachmentUrl(a.path) : a.url ?? a.thumb ?? ""),
 
     /** Your own name, title and photo. */
     updateMe: (patch: Partial<Pick<User, "name" | "title" | "photo" | "emailAlerts" | "emailDigest">>) =>

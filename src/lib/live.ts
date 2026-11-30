@@ -1,5 +1,5 @@
 import { supabase } from "./supabase/client";
-import type { Activity, Attachment, Board, Card, Client, ClientRequest, Comment, Label, List, Notification, Pin, Team, TimeEntry, User } from "./types";
+import type { Activity, ApiKey, Attachment, Board, Card, Client, ClientBudget, ClientRequest, Comment, Doc, Label, List, Message, MyPrivate, Notification, Pin, ProjectBudget, Team, TimeEntry, User } from "./types";
 import type { ProjectTemplate } from "./templates";
 
 /**
@@ -23,6 +23,12 @@ export interface LiveData {
   templates: ProjectTemplate[];
   timeEntries: TimeEntry[];
   pins: Pin[];
+  messages: Message[];
+  docs: Doc[];
+  clientBudgets: ClientBudget[];
+  projectBudgets: ProjectBudget[];
+  apiKeys: ApiKey[];
+  myPrivate: MyPrivate | null;
   currentUserId: string;
 }
 
@@ -67,6 +73,7 @@ const fromBoard = (r: Row, stars: Set<string>): Board => ({
   dueDate: u(r.due_date as string),
   status: r.status as Board["status"],
   fields: (r.fields as Board["fields"]) ?? [],
+  automations: (r.automations as Board["automations"]) ?? [],
 });
 const fromList = (r: Row): List => ({ id: r.id as string, boardId: r.board_id as string, name: r.name as string, kind: u(r.kind as List["kind"]) });
 const fromCard = (r: Row, comments: Comment[]): Card => ({
@@ -93,6 +100,7 @@ const fromCard = (r: Row, comments: Comment[]): Card => ({
   cover: u(r.cover as string),
   repeat: u(r.repeat as Card["repeat"]),
   custom: (r.custom as Card["custom"]) ?? {},
+  start: u(r.start as string),
 });
 const fromComment = (r: Row): Comment => ({ id: r.id as string, userId: r.user_id as string, text: r.text as string, internal: r.internal as boolean, at: r.created_at as string });
 const fromRequest = (r: Row): ClientRequest => ({
@@ -136,6 +144,7 @@ const toRow = {
     due_date: n(b.dueDate),
     status: b.status ?? "active",
     fields: b.fields ?? [],
+    automations: b.automations ?? [],
   }),
   lists: (l: List, position: number) => ({ id: l.id, board_id: l.boardId, name: l.name, kind: n(l.kind), position }),
   cards: (c: Card) => ({
@@ -160,6 +169,7 @@ const toRow = {
     cover: n(c.cover),
     repeat: n(c.repeat),
     custom: c.custom ?? {},
+    start: n(c.start),
   }),
   requests: (r: ClientRequest) => ({ id: r.id, client_id: r.clientId, board_id: r.boardId, title: r.title, description: r.description, priority: r.priority, wanted_by: n(r.wantedBy), status: r.status }),
   notifications: (x: Notification) => ({ id: x.id, user_id: x.userId, text: x.text, href: x.href, kind: x.kind, read: x.read }),
@@ -176,6 +186,56 @@ async function all(table: string, order?: string, asc = true) {
   const { data, error } = await q;
   if (error) throw new Error(`${table}: ${error.message}`);
   return (data ?? []) as Row[];
+}
+
+/** Like all(), but a missing table (migration not applied yet) gives an empty list instead of breaking the app. */
+async function soft(table: string, order?: string, asc = true) {
+  try {
+    return await all(table, order, asc);
+  } catch (e) {
+    console.warn(`[workboard] ${e instanceof Error ? e.message : e}`);
+    return [] as Row[];
+  }
+}
+
+const num = (v: unknown) => (v === null || v === undefined ? undefined : Number(v));
+
+/** Version 3 data, loaded separately so older databases still work. */
+async function loadExtras(userId: string) {
+  const [messages, docs, clientBudgets, projectBudgets, apiKeys, priv] = await Promise.all([
+    soft("project_messages", "created_at"),
+    soft("project_docs", "created_at"),
+    soft("client_budgets"),
+    soft("project_budgets"),
+    soft("api_keys", "created_at", false),
+    soft("user_private"),
+  ]);
+  const mine = priv.find((p) => p.user_id === userId);
+  return {
+    messages: messages.map((m) => ({ id: m.id as string, boardId: m.board_id as string, userId: m.user_id as string, text: m.text as string, at: m.created_at as string })),
+    docs: docs.map((d) => ({
+      id: d.id as string,
+      boardId: d.board_id as string,
+      title: d.title as string,
+      body: (d.body as string) ?? "",
+      clientVisible: !!d.client_visible,
+      updatedBy: u(d.updated_by as string),
+      updatedAt: d.updated_at as string,
+    })),
+    clientBudgets: clientBudgets.map((b) => ({ id: b.client_id as string, budgetHours: num(b.budget_hours), hourlyRate: num(b.hourly_rate) })),
+    projectBudgets: projectBudgets.map((b) => ({ id: b.board_id as string, budgetHours: num(b.budget_hours) })),
+    apiKeys: apiKeys.map((k) => ({
+      id: k.id as string,
+      name: k.name as string,
+      prefix: k.prefix as string,
+      keyHash: k.key_hash as string,
+      revoked: !!k.revoked,
+      createdBy: u(k.created_by as string),
+      at: k.created_at as string,
+      lastUsedAt: u(k.last_used_at as string),
+    })),
+    myPrivate: mine ? { calendarToken: mine.calendar_token as string, phone: u(mine.phone as string), whatsappAlerts: !!mine.whatsapp_alerts } : null,
+  };
 }
 
 export async function loadAll(userId: string): Promise<LiveData> {
@@ -252,6 +312,7 @@ export async function loadAll(userId: string): Promise<LiveData> {
       userId: p.user_id as string,
       at: p.created_at as string,
     })),
+    ...(await loadExtras(userId)),
     currentUserId: userId,
   };
 }
@@ -345,6 +406,35 @@ export async function pushChanges(before: LiveData, after: LiveData, role: User[
     );
   for (const p of pn.updated) await check(sb.from("proof_pins").update({ resolved: p.resolved }).eq("id", p.id), "resolve pin");
   if (pn.removed.length) await check(sb.from("proof_pins").delete().in("id", pn.removed.map((p) => p.id)), "remove pin");
+
+  /* ---- Version 3 ---- */
+  if (isStaff) {
+    const ms = changes(before.messages, after.messages);
+    if (ms.added.length) await check(sb.from("project_messages").insert(ms.added.map((m) => ({ id: m.id, board_id: m.boardId, user_id: me, text: m.text }))), "send message");
+    if (ms.removed.length) await check(sb.from("project_messages").delete().in("id", ms.removed.map((m) => m.id)), "delete message");
+
+    const dc = changes(before.docs, after.docs);
+    const docRow = (d: Doc) => ({ id: d.id, board_id: d.boardId, title: d.title, body: d.body, client_visible: d.clientVisible, updated_by: me, updated_at: new Date().toISOString() });
+    if (dc.added.length) await check(sb.from("project_docs").insert(dc.added.map(docRow)), "add doc");
+    for (const d of dc.updated) await check(sb.from("project_docs").update(docRow(d)).eq("id", d.id), "save doc");
+    if (dc.removed.length) await check(sb.from("project_docs").delete().in("id", dc.removed.map((d) => d.id)), "delete doc");
+  }
+  if (role === "admin") {
+    const cb = changes(before.clientBudgets, after.clientBudgets);
+    for (const b of [...cb.added, ...cb.updated])
+      await check(sb.from("client_budgets").upsert({ client_id: b.id, budget_hours: b.budgetHours ?? null, hourly_rate: b.hourlyRate ?? null, updated_at: new Date().toISOString() }), "save client budget");
+    const pb = changes(before.projectBudgets, after.projectBudgets);
+    for (const b of [...pb.added, ...pb.updated]) await check(sb.from("project_budgets").upsert({ board_id: b.id, budget_hours: b.budgetHours ?? null, updated_at: new Date().toISOString() }), "save project budget");
+
+    const ak = changes(before.apiKeys, after.apiKeys);
+    if (ak.added.length) await check(sb.from("api_keys").insert(ak.added.map((k) => ({ id: k.id, name: k.name, prefix: k.prefix, key_hash: k.keyHash, created_by: me }))), "create API key");
+    for (const k of ak.updated) await check(sb.from("api_keys").update({ revoked: k.revoked, name: k.name }).eq("id", k.id), "update API key");
+    if (ak.removed.length) await check(sb.from("api_keys").delete().in("id", ak.removed.map((k) => k.id)), "delete API key");
+  }
+  if (after.myPrivate && JSON.stringify(after.myPrivate) !== JSON.stringify(before.myPrivate)) {
+    const p = after.myPrivate;
+    await check(sb.from("user_private").upsert({ user_id: me, calendar_token: p.calendarToken, phone: p.phone ?? null, whatsapp_alerts: p.whatsappAlerts, updated_at: new Date().toISOString() }), "save private settings");
+  }
 
   if (isStaff) {
     const tp = changes(before.templates, after.templates);

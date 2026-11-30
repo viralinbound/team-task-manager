@@ -92,6 +92,8 @@ export default function SettingsPage() {
           </form>
         </Panel>
 
+        {s.me.role !== "client" && <CalendarAndWhatsApp />}
+
         {s.live && (
           <Panel title="Email">
             <div className="divide-y divide-line">
@@ -171,5 +173,86 @@ export default function SettingsPage() {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Personal calendar feed and WhatsApp alerts (private to this person). */
+function CalendarAndWhatsApp() {
+  const s = useStore();
+  const [copied, setCopied] = useState(false);
+  const [phone, setPhone] = useState(s.myPrivate?.phone ?? "");
+  const [phoneError, setPhoneError] = useState("");
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const feed = s.myPrivate ? `${origin}/api/calendar/${s.myPrivate.calendarToken}.ics` : "";
+
+  return (
+    <>
+      <Panel title="Calendar feed">
+        <div className="space-y-3 p-5">
+          <p className="text-sm text-muted">See your tasks and subtasks on their due dates in Google Calendar, Outlook or Apple Calendar. In Google Calendar: <b>Other calendars → + → From URL</b>, then paste the link. Calendars refresh it every few hours.</p>
+          {!s.myPrivate ? (
+            <Button variant="outline" onClick={() => s.setPrivate({})}>
+              <Icon name="calendar" size={16} /> Create my calendar link
+            </Button>
+          ) : (
+            <>
+              <div className="flex gap-2">
+                <input readOnly value={feed} onFocus={(e) => e.target.select()} className={`${inputCls} font-mono text-xs`} aria-label="Calendar link" />
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(feed);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    } catch {}
+                  }}
+                >
+                  {copied ? "Copied" : "Copy"}
+                </Button>
+              </div>
+              <p className="text-xs text-muted">
+                Keep this link private: anyone with it can see your task titles.{" "}
+                <button onClick={() => confirm("Make a new link? The old one stops working and you'll need to add the new one to your calendar.") && s.resetCalendarLink()} className="font-semibold text-brand hover:underline">
+                  Make a new link
+                </button>
+              </p>
+            </>
+          )}
+        </div>
+      </Panel>
+
+      <Panel title="WhatsApp alerts">
+        <form
+          className="space-y-3 p-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const clean = phone.replace(/[\s-]/g, "");
+            if (clean && !/^\+[1-9]\d{7,14}$/.test(clean)) {
+              setPhoneError("Use the full number with country code, e.g. +91 98100 11223");
+              return;
+            }
+            setPhoneError("");
+            s.setPrivate({ phone: clean || undefined, whatsappAlerts: !!clean && (s.myPrivate?.whatsappAlerts ?? true) });
+          }}
+        >
+          <p className="text-sm text-muted">Get the same instant alerts as email (new task, mention, approval, client request) on WhatsApp. Your number is only visible to you.</p>
+          <div className="flex gap-2">
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98100 11223" inputMode="tel" className={inputCls} aria-label="WhatsApp number" />
+            <Button type="submit" variant="outline">
+              Save
+            </Button>
+          </div>
+          {phoneError && <p className="text-xs text-urgent">{phoneError}</p>}
+          {s.myPrivate?.phone && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={s.myPrivate.whatsappAlerts} onChange={(e) => s.setPrivate({ whatsappAlerts: e.target.checked })} className="h-4 w-4 accent-[var(--color-brand)]" />
+              Send me WhatsApp alerts at {s.myPrivate.phone}
+            </label>
+          )}
+          <p className="text-[11px] text-faint">Alerts start once your admin connects the WhatsApp Business account.</p>
+        </form>
+      </Panel>
+    </>
   );
 }

@@ -1,0 +1,257 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useHelpers, useStore } from "@/lib/store";
+import type { Board, Doc } from "@/lib/types";
+import { cn, timeAgo } from "@/lib/format";
+import { Avatar, Button, Icon } from "./ui";
+
+/* ---------------- chat ---------------- */
+
+/** Team chat for one project. Never shown to clients. */
+export function ProjectChat({ board }: { board: Board }) {
+  const s = useStore();
+  const { userById } = useHelpers();
+  const [text, setText] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  const messages = useMemo(() => s.messages.filter((m) => m.boardId === board.id).sort((a, b) => a.at.localeCompare(b.at)), [s.messages, board.id]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [messages.length]);
+
+  const send = () => {
+    if (!text.trim()) return;
+    s.sendMessage(board.id, text);
+    setText("");
+  };
+
+  return (
+    <div className="flex h-[min(70dvh,640px)] flex-col rounded-2xl border border-line bg-surface">
+      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+        <Icon name="chat" className="text-brand" />
+        <p className="text-sm font-semibold">Team chat</p>
+        <span className="ml-auto flex items-center gap-1 text-[11px] text-faint">
+          <Icon name="lock" size={11} /> Only the team sees this
+        </span>
+      </div>
+      <div className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        {messages.length === 0 && <p className="py-10 text-center text-sm text-muted">No messages yet. Quick questions about this project go here instead of WhatsApp.</p>}
+        {messages.map((m, i) => {
+          const who = userById(m.userId);
+          const mine = m.userId === s.me.id;
+          const grouped = i > 0 && messages[i - 1].userId === m.userId && new Date(m.at).getTime() - new Date(messages[i - 1].at).getTime() < 5 * 60_000;
+          return (
+            <div key={m.id} className={cn("group flex gap-2.5", mine && "flex-row-reverse")}>
+              <span className={cn("w-8 shrink-0", grouped && "invisible")}>
+                <Avatar user={who} size={30} />
+              </span>
+              <div className={cn("max-w-[75%]", mine && "text-right")}>
+                {!grouped && (
+                  <p className="mb-0.5 text-[11px] text-muted">
+                    <span className="font-semibold text-ink-soft">{mine ? "You" : who?.name.split(" ")[0] ?? "Someone"}</span> · {timeAgo(m.at)}
+                  </p>
+                )}
+                <div className={cn("inline-block rounded-2xl px-3 py-2 text-left text-sm whitespace-pre-wrap", mine ? "bg-brand text-white" : "bg-sunken text-ink")}>{m.text}</div>
+                {(mine || s.me.role === "admin") && (
+                  <button onClick={() => confirm("Delete this message?") && s.deleteMessage(m.id)} className="ml-1 text-[10px] text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100">
+                    Delete
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        <div ref={end} />
+      </div>
+      <form
+        className="flex gap-2 border-t border-line p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          rows={1}
+          maxLength={4000}
+          placeholder="Message the team… (Enter to send, Shift+Enter for a new line)"
+          className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+          aria-label="Message"
+        />
+        <Button type="submit" disabled={!text.trim()}>
+          Send
+        </Button>
+      </form>
+    </div>
+  );
+}
+
+/* ---------------- docs ---------------- */
+
+/** Light formatting for docs: # headings, - bullets, **bold**, links. Escapes everything else. */
+function render(md: string) {
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const inline = (s: string) =>
+    esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-brand underline">$1</a>');
+  const out: string[] = [];
+  let list = false;
+  for (const line of md.split(/\r?\n/)) {
+    const bullet = line.match(/^\s*[-*]\s+(.*)/);
+    if (bullet) {
+      if (!list) out.push('<ul class="list-disc space-y-1 pl-5">');
+      list = true;
+      out.push(`<li>${inline(bullet[1])}</li>`);
+      continue;
+    }
+    if (list) {
+      out.push("</ul>");
+      list = false;
+    }
+    const h = line.match(/^(#{1,3})\s+(.*)/);
+    if (h) out.push(`<h${h[1].length + 1} class="mt-4 mb-1 font-semibold ${h[1].length === 1 ? "text-xl" : "text-base"}">${inline(h[2])}</h${h[1].length + 1}>`);
+    else if (line.trim()) out.push(`<p class="my-1.5">${inline(line)}</p>`);
+  }
+  if (list) out.push("</ul>");
+  return out.join("");
+}
+
+export function DocView({ doc }: { doc: Doc }) {
+  return <div className="text-sm leading-relaxed text-ink" dangerouslySetInnerHTML={{ __html: render(doc.body) || '<p class="text-muted">Empty page.</p>' }} />;
+}
+
+/** Written pages for a project (brief, specs, meeting notes). Team edits; pages can be shared with the client. */
+export function ProjectDocs({ board }: { board: Board }) {
+  const s = useStore();
+  const { userById } = useHelpers();
+  const docs = useMemo(() => s.docs.filter((d) => d.boardId === board.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [s.docs, board.id]);
+  const [openId, setOpenId] = useState<string | null>(docs[0]?.id ?? null);
+  const [editing, setEditing] = useState(false);
+  const doc = docs.find((d) => d.id === openId) ?? null;
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+
+  useEffect(() => {
+    if (doc) {
+      setTitle(doc.title);
+      setBody(doc.body);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc?.id]);
+
+  const save = () => {
+    if (!doc) return;
+    s.saveDoc(doc.id, { title: title.trim() || "Untitled page", body });
+    setEditing(false);
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[260px_1fr] [&>*]:min-w-0">
+      <aside className="rounded-2xl border border-line bg-surface">
+        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <p className="text-sm font-semibold">Pages</p>
+          <button
+            onClick={() => {
+              const id = s.createDoc(board.id);
+              setOpenId(id);
+              setTitle("Untitled page");
+              setBody("");
+              setEditing(true);
+            }}
+            className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+          >
+            <Icon name="plus" size={14} /> New page
+          </button>
+        </div>
+        <ul className="max-h-[60dvh] divide-y divide-line overflow-y-auto">
+          {docs.length === 0 && <li className="px-4 py-6 text-sm text-muted">No pages yet. Keep the brief, specs and meeting notes here.</li>}
+          {docs.map((d) => (
+            <li key={d.id}>
+              <button onClick={() => (setOpenId(d.id), setEditing(false))} className={cn("w-full px-4 py-2.5 text-left hover:bg-canvas/60", d.id === openId && "bg-brand-soft/50")}>
+                <span className="block truncate text-sm font-medium">{d.title}</span>
+                <span className="flex items-center gap-1 text-[11px] text-muted">
+                  {d.clientVisible ? (
+                    <>
+                      <Icon name="eye" size={11} /> Shared with client
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="lock" size={11} /> Team only
+                    </>
+                  )}{" "}
+                  · {timeAgo(d.updatedAt)}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <section className="rounded-2xl border border-line bg-surface">
+        {!doc ? (
+          <p className="px-6 py-16 text-center text-sm text-muted">Pick a page, or create a new one.</p>
+        ) : editing ? (
+          <div className="space-y-3 p-5">
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} className="w-full border-0 bg-transparent font-display text-2xl font-semibold outline-none" aria-label="Page title" />
+            <textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              rows={18}
+              maxLength={100000}
+              placeholder={"Write here. Simple formatting:\n# Heading\n- bullet point\n**bold**\nLinks are clickable."}
+              className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[13px] leading-relaxed outline-none focus:border-brand"
+              aria-label="Page text"
+            />
+            <div className="flex items-center gap-2">
+              <Button onClick={save}>Save</Button>
+              <Button variant="ghost" onClick={() => (setEditing(false), setTitle(doc.title), setBody(doc.body))}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="p-6">
+            <div className="mb-4 flex flex-wrap items-start gap-3 border-b border-line pb-4">
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-2xl font-semibold">{doc.title}</h2>
+                <p className="text-xs text-muted">
+                  Edited {timeAgo(doc.updatedAt)}
+                  {doc.updatedBy && ` by ${userById(doc.updatedBy)?.name.split(" ")[0] ?? "someone"}`}
+                </p>
+              </div>
+              {board.clientId && (
+                <label className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold">
+                  <input type="checkbox" checked={doc.clientVisible} onChange={(e) => s.saveDoc(doc.id, { clientVisible: e.target.checked })} className="accent-[var(--color-brand)]" />
+                  Share with client
+                </label>
+              )}
+              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (!confirm(`Delete “${doc.title}”?`)) return;
+                  s.deleteDoc(doc.id);
+                  setOpenId(null);
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+            <DocView doc={doc} />
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
