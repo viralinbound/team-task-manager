@@ -20,6 +20,9 @@ export function ProjectChat({ board }: { board: Board }) {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
 
+  const [editId, setEditId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+
   const send = () => {
     if (!text.trim()) return;
     s.sendMessage(board.id, text);
@@ -49,12 +52,39 @@ export function ProjectChat({ board }: { board: Board }) {
               <div className={cn("max-w-[75%]", mine && "text-right")}>
                 {!grouped && (
                   <p className="mb-0.5 text-[11px] text-muted">
-                    <span className="font-semibold text-ink-soft">{mine ? "You" : who?.name.split(" ")[0] ?? "Someone"}</span> · {timeAgo(m.at)}
+                    <span className="font-semibold text-ink-soft">{mine ? tr("You") : who?.name.split(" ")[0] ?? tr("Someone")}</span> · {timeAgo(m.at)}
                   </p>
                 )}
-                <div className={cn("inline-block rounded-2xl px-3 py-2 text-left text-sm whitespace-pre-wrap", mine ? "bg-brand text-white" : "bg-sunken text-ink")}>{m.text}</div>
-                {(mine || s.me.role === "admin") && (
-                  <button onClick={() => confirm("Delete this message?") && s.deleteMessage(m.id)} className="ml-1 text-[10px] text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100">
+                {editId === m.id ? (
+                  <form
+                    className="flex flex-col items-end gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      s.editMessage(m.id, draft);
+                      setEditId(null);
+                    }}
+                  >
+                    <textarea autoFocus value={draft} maxLength={4000} rows={2} onChange={(e) => setDraft(e.target.value)} className="w-64 max-w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-left text-sm outline-none focus:border-brand" aria-label={tr("Edit message")} />
+                    <span className="flex gap-1.5">
+                      <Button size="sm" type="submit" disabled={!draft.trim()}>
+                        {tr("Save")}
+                      </Button>
+                      <Button size="sm" variant="ghost" type="button" onClick={() => setEditId(null)}>
+                        {tr("Cancel")}
+                      </Button>
+                    </span>
+                  </form>
+                ) : (
+                  <div className={cn("inline-block rounded-2xl px-3 py-2 text-left text-sm whitespace-pre-wrap", mine ? "bg-brand text-white" : "bg-sunken text-ink")}>{m.text}</div>
+                )}
+                {m.editedAt && editId !== m.id && <span className="mx-1 text-[10px] text-faint">{tr("edited")}</span>}
+                {mine && editId !== m.id && (
+                  <button onClick={() => (setDraft(m.text), setEditId(m.id))} className="ml-1 text-[10px] text-faint opacity-0 group-hover:opacity-100 hover:text-ink focus:opacity-100">
+                    {tr("Edit")}
+                  </button>
+                )}
+                {(mine || s.me.role === "admin") && editId !== m.id && (
+                  <button onClick={() => confirm(tr("Delete this message?")) && s.deleteMessage(m.id)} className="ml-1 text-[10px] text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100">
                     {tr("Delete")}
                   </button>
                 )}
@@ -126,7 +156,7 @@ function render(md: string) {
 }
 
 export function DocView({ doc }: { doc: Doc }) {
-  return <div className="text-sm leading-relaxed text-ink" dangerouslySetInnerHTML={{ __html: render(doc.body) || '<p class="text-muted">{tr("Empty page.")}</p>' }} />;
+  return <div className="text-sm leading-relaxed text-ink" dangerouslySetInnerHTML={{ __html: render(doc.body) || `<p class="text-muted">${tr("Empty page.")}</p>` }} />;
 }
 
 /** Written pages for a project (brief, specs, meeting notes). Team edits; pages can be shared with the client. */
@@ -207,7 +237,7 @@ export function ProjectDocs({ board }: { board: Board }) {
               onChange={(e) => setBody(e.target.value)}
               rows={18}
               maxLength={100000}
-              placeholder={"Write here. Simple formatting:\n# Heading\n- bullet point\n**bold**\nLinks are clickable."}
+              placeholder={tr("Write here. Simple formatting:\n# Heading\n- bullet point\n**bold**\nLinks are clickable.")}
               className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[13px] leading-relaxed outline-none focus:border-brand"
               aria-label={tr("Page text")}
             />
@@ -224,8 +254,9 @@ export function ProjectDocs({ board }: { board: Board }) {
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-2xl font-semibold">{doc.title}</h2>
                 <p className="text-xs text-muted">
-                  Edited {timeAgo(doc.updatedAt)}
-                  {doc.updatedBy && ` by ${userById(doc.updatedBy)?.name.split(" ")[0] ?? "someone"}`}
+                  {doc.updatedBy
+                    ? tr("Edited {when} by {name}", { when: timeAgo(doc.updatedAt), name: userById(doc.updatedBy)?.name.split(" ")[0] ?? tr("someone") })
+                    : tr("Edited {when}", { when: timeAgo(doc.updatedAt) })}
                 </p>
               </div>
               {board.clientId && (
@@ -241,7 +272,7 @@ export function ProjectDocs({ board }: { board: Board }) {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  if (!confirm(`Delete “${doc.title}”?`)) return;
+                  if (!confirm(tr("Delete “{name}”?", { name: doc.title }))) return;
                   s.deleteDoc(doc.id);
                   setOpenId(null);
                 }}

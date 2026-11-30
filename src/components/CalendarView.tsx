@@ -84,7 +84,7 @@ export function CalendarView({ cards, onOpen, showProject }: { cards: Card[]; on
         <div className="grid grid-cols-7 border-b border-line text-center text-[11px] font-semibold tracking-wide text-faint uppercase">
           {WEEK.map((w) => (
             <div key={w} className="py-2">
-              {w}
+              {tr(w)}
             </div>
           ))}
         </div>
@@ -102,7 +102,7 @@ export function CalendarView({ cards, onOpen, showProject }: { cards: Card[]; on
                   {list.slice(0, 3).map((c) => (
                     <Chip key={c.id} c={c} />
                   ))}
-                  {list.length > 3 && <p className="px-1 text-[11px] font-semibold text-muted">+{list.length - 3} more</p>}
+                  {list.length > 3 && <p className="px-1 text-[11px] font-semibold text-muted">{tr("+{n} more", { n: list.length - 3 })}</p>}
                 </div>
               </div>
             );
@@ -130,7 +130,7 @@ export function CalendarView({ cards, onOpen, showProject }: { cards: Card[]; on
           ))}
       </ul>
 
-      {undated > 0 && <p className="border-t border-line px-4 py-2 text-[11px] text-faint">{undated} open task{undated > 1 ? "s have" : " has"} no due date and don&apos;t appear here.</p>}
+      {undated > 0 && <p className="border-t border-line px-4 py-2 text-[11px] text-faint">{tr(undated > 1 ? "{n} open tasks have no due date and don't appear here." : "{n} open task has no due date and doesn't appear here.", { n: undated })}</p>}
     </div>
   );
 }

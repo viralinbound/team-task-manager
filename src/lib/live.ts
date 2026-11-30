@@ -1,5 +1,5 @@
 import { supabase } from "./supabase/client";
-import type { Activity, ApiKey, Attachment, Board, Card, Client, ClientBudget, ClientRequest, Comment, Doc, Label, List, Message, MyPrivate, Notification, Pin, ProjectBudget, Team, TimeEntry, User } from "./types";
+import type { Activity, ApiKey, Attachment, Board, Card, Client, ClientBudget, ClientRequest, Comment, Doc, Invite, Label, List, Message, MyPrivate, Notification, Pin, ProjectBudget, Team, TimeEntry, User } from "./types";
 import type { ProjectTemplate } from "./templates";
 
 /**
@@ -29,14 +29,15 @@ export interface LiveData {
   projectBudgets: ProjectBudget[];
   apiKeys: ApiKey[];
   myPrivate: MyPrivate | null;
+  invites: Invite[];
   currentUserId: string;
 }
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 const u = <T>(v: T | null | undefined) => (v === null ? undefined : v) as T | undefined;
 
 /* ---------------- database row -> app object ---------------- */
-const fromProfile = (r: Row): User => ({
+export const fromProfile = (r: Row): User => ({
   id: r.id as string,
   name: (r.name as string) || (r.email as string),
   email: r.email as string,
@@ -48,8 +49,9 @@ const fromProfile = (r: Row): User => ({
   photo: u(r.photo as string),
   emailAlerts: r.email_alerts !== false,
   emailDigest: r.email_digest !== false,
+  permissions: (r.permissions as User["permissions"]) ?? {},
 });
-const fromClient = (r: Row): Client => ({
+export const fromClient = (r: Row): Client => ({
   id: r.id as string,
   name: r.name as string,
   contact: r.contact as string,
@@ -60,7 +62,7 @@ const fromClient = (r: Row): Client => ({
   industry: r.industry as string,
   image: u(r.image as string),
 });
-const fromBoard = (r: Row, stars: Set<string>): Board => ({
+export const fromBoard = (r: Row, stars: Set<string>): Board => ({
   id: r.id as string,
   name: r.name as string,
   clientId: u(r.client_id as string),
@@ -75,8 +77,8 @@ const fromBoard = (r: Row, stars: Set<string>): Board => ({
   fields: (r.fields as Board["fields"]) ?? [],
   automations: (r.automations as Board["automations"]) ?? [],
 });
-const fromList = (r: Row): List => ({ id: r.id as string, boardId: r.board_id as string, name: r.name as string, kind: u(r.kind as List["kind"]) });
-const fromCard = (r: Row, comments: Comment[]): Card => ({
+export const fromList = (r: Row): List => ({ id: r.id as string, boardId: r.board_id as string, name: r.name as string, kind: u(r.kind as List["kind"]) });
+export const fromCard = (r: Row, comments: Comment[]): Card => ({
   id: r.id as string,
   boardId: r.board_id as string,
   listId: r.list_id as string,
@@ -102,8 +104,41 @@ const fromCard = (r: Row, comments: Comment[]): Card => ({
   custom: (r.custom as Card["custom"]) ?? {},
   start: u(r.start as string),
 });
-const fromComment = (r: Row): Comment => ({ id: r.id as string, userId: r.user_id as string, text: r.text as string, internal: r.internal as boolean, at: r.created_at as string });
-const fromRequest = (r: Row): ClientRequest => ({
+export const fromComment = (r: Row): Comment => ({ id: r.id as string, userId: r.user_id as string, text: r.text as string, internal: r.internal as boolean, at: r.created_at as string, editedAt: u(r.edited_at as string) });
+export const fromMessage = (m: Row): Message => ({ id: m.id as string, boardId: m.board_id as string, userId: m.user_id as string, text: m.text as string, at: m.created_at as string, editedAt: u(m.edited_at as string) });
+export const fromDoc = (d: Row): Doc => ({
+  id: d.id as string,
+  boardId: d.board_id as string,
+  title: d.title as string,
+  body: (d.body as string) ?? "",
+  clientVisible: !!d.client_visible,
+  updatedBy: u(d.updated_by as string),
+  updatedAt: d.updated_at as string,
+});
+export const fromTimeEntry = (e: Row): TimeEntry => ({
+  id: e.id as string,
+  cardId: e.card_id as string,
+  boardId: e.board_id as string,
+  userId: e.user_id as string,
+  minutes: e.minutes as number,
+  note: (e.note as string) ?? "",
+  spentOn: e.spent_on as string,
+  at: e.created_at as string,
+});
+export const fromPin = (p: Row): Pin => ({
+  id: p.id as string,
+  cardId: p.card_id as string,
+  boardId: p.board_id as string,
+  attachmentId: p.attachment_id as string,
+  x: p.x as number,
+  y: p.y as number,
+  text: p.text as string,
+  internal: p.internal as boolean,
+  resolved: p.resolved as boolean,
+  userId: p.user_id as string,
+  at: p.created_at as string,
+});
+export const fromRequest = (r: Row): ClientRequest => ({
   id: r.id as string,
   clientId: r.client_id as string,
   boardId: r.board_id as string,
@@ -115,7 +150,7 @@ const fromRequest = (r: Row): ClientRequest => ({
   by: (r.created_by as string) ?? "",
   at: r.created_at as string,
 });
-const fromNotification = (r: Row): Notification => ({
+export const fromNotification = (r: Row): Notification => ({
   id: r.id as string,
   userId: r.user_id as string,
   text: r.text as string,
@@ -124,7 +159,7 @@ const fromNotification = (r: Row): Notification => ({
   href: r.href as string,
   kind: r.kind as Notification["kind"],
 });
-const fromActivity = (r: Row): Activity => ({ id: r.id as string, at: r.created_at as string, userId: (r.user_id as string) ?? "", text: r.text as string, boardId: u(r.board_id as string) });
+export const fromActivity = (r: Row): Activity => ({ id: r.id as string, at: r.created_at as string, userId: (r.user_id as string) ?? "", text: r.text as string, boardId: u(r.board_id as string) });
 
 /* ---------------- app object -> database row ---------------- */
 const n = <T>(v: T | undefined) => (v === undefined || v === "" ? null : v);
@@ -177,6 +212,8 @@ const toRow = {
   templates: (t: ProjectTemplate) => ({ id: t.id, name: t.name, blurb: t.blurb, lists: t.lists, cards: t.cards ?? [], fields: t.fields ?? [] }),
   timeEntries: (e: TimeEntry) => ({ id: e.id, card_id: e.cardId, board_id: e.boardId, minutes: e.minutes, note: e.note, spent_on: e.spentOn }),
   profiles: (p: User) => ({ name: p.name, title: p.title, photo: n(p.photo), color: p.color, email_alerts: p.emailAlerts !== false, email_digest: p.emailDigest !== false }),
+  /** What an admin may change on someone else. */
+  adminProfiles: (p: User) => ({ name: p.name, title: p.title, role: p.role, team_ids: p.teamIds, client_id: n(p.clientId), permissions: p.permissions ?? {} }),
 };
 
 /* ---------------- read ---------------- */
@@ -202,26 +239,20 @@ const num = (v: unknown) => (v === null || v === undefined ? undefined : Number(
 
 /** Version 3 data, loaded separately so older databases still work. */
 async function loadExtras(userId: string) {
-  const [messages, docs, clientBudgets, projectBudgets, apiKeys, priv] = await Promise.all([
+  const [messages, docs, clientBudgets, projectBudgets, apiKeys, priv, invites] = await Promise.all([
     soft("project_messages", "created_at"),
     soft("project_docs", "created_at"),
     soft("client_budgets"),
     soft("project_budgets"),
     soft("api_keys", "created_at", false),
     soft("user_private"),
+    soft("invites", "created_at", false), // admins only; everyone else gets an empty list
   ]);
   const mine = priv.find((p) => p.user_id === userId);
   return {
-    messages: messages.map((m) => ({ id: m.id as string, boardId: m.board_id as string, userId: m.user_id as string, text: m.text as string, at: m.created_at as string })),
-    docs: docs.map((d) => ({
-      id: d.id as string,
-      boardId: d.board_id as string,
-      title: d.title as string,
-      body: (d.body as string) ?? "",
-      clientVisible: !!d.client_visible,
-      updatedBy: u(d.updated_by as string),
-      updatedAt: d.updated_at as string,
-    })),
+    messages: messages.map(fromMessage),
+    docs: docs.map(fromDoc),
+    invites: invites.map((i) => ({ email: i.email as string, name: (i.name as string) ?? "", role: i.role as Invite["role"], at: i.created_at as string })),
     clientBudgets: clientBudgets.map((b) => ({ id: b.client_id as string, budgetHours: num(b.budget_hours), hourlyRate: num(b.hourly_rate) })),
     projectBudgets: projectBudgets.map((b) => ({ id: b.board_id as string, budgetHours: num(b.budget_hours) })),
     apiKeys: apiKeys.map((k) => ({
@@ -289,29 +320,8 @@ export async function loadAll(userId: string): Promise<LiveData> {
       saved: true,
       createdBy: u(t.created_by as string),
     })),
-    timeEntries: timeEntries.map((e) => ({
-      id: e.id as string,
-      cardId: e.card_id as string,
-      boardId: e.board_id as string,
-      userId: e.user_id as string,
-      minutes: e.minutes as number,
-      note: (e.note as string) ?? "",
-      spentOn: e.spent_on as string,
-      at: e.created_at as string,
-    })),
-    pins: pins.map((p) => ({
-      id: p.id as string,
-      cardId: p.card_id as string,
-      boardId: p.board_id as string,
-      attachmentId: p.attachment_id as string,
-      x: p.x as number,
-      y: p.y as number,
-      text: p.text as string,
-      internal: p.internal as boolean,
-      resolved: p.resolved as boolean,
-      userId: p.user_id as string,
-      at: p.created_at as string,
-    })),
+    timeEntries: timeEntries.map(fromTimeEntry),
+    pins: pins.map(fromPin),
     ...(await loadExtras(userId)),
     currentUserId: userId,
   };
@@ -354,11 +364,22 @@ export async function pushChanges(before: LiveData, after: LiveData, role: User[
   await simple<Label>("labels", "labels", toRow.labels);
   await simple<Client>("clients", "clients", toRow.clients);
 
-  // profile: only your own name/title/photo; invites go through inviteUser
+  // profile: your own name/title/photo; an admin can also change other people's role, teams and permissions
   const myBefore = before.users.find((x) => x.id === me);
   const myAfter = after.users.find((x) => x.id === me);
   if (myBefore && myAfter && JSON.stringify(toRow.profiles(myBefore)) !== JSON.stringify(toRow.profiles(myAfter))) {
     await check(sb.from("profiles").update(toRow.profiles(myAfter)).eq("id", me), "update profile");
+  }
+  if (role === "admin") {
+    for (const p of changes(before.users, after.users).updated) {
+      if (p.id === me) continue;
+      const old = before.users.find((x) => x.id === p.id)!;
+      if (JSON.stringify(toRow.adminProfiles(old)) !== JSON.stringify(toRow.adminProfiles(p)))
+        await check(sb.from("profiles").update(toRow.adminProfiles(p)).eq("id", p.id), "update person");
+    }
+    const kept = new Set(after.invites.map((i) => i.email));
+    const cancelled = before.invites.filter((i) => !kept.has(i.email)).map((i) => i.email);
+    if (cancelled.length) await check(sb.from("invites").delete().in("email", cancelled), "cancel invite");
   }
 
   // boards, with stars kept apart because they are per person
@@ -375,18 +396,36 @@ export async function pushChanges(before: LiveData, after: LiveData, role: User[
   const pos = (lists: List[], l: List) => lists.filter((x) => x.boardId === l.boardId).indexOf(l);
   const l = changes(before.lists, after.lists);
   if (l.added.length) await check(sb.from("lists").insert(l.added.map((x) => toRow.lists(x, pos(after.lists, x)))), "add list");
-  for (const x of l.updated) await check(sb.from("lists").update(toRow.lists(x, pos(after.lists, x))).eq("id", x.id), "update list");
+  // a column also counts as changed when its place among the project's columns moved
+  const beforeList = new Map(before.lists.map((x) => [x.id, x]));
+  const moved = after.lists.filter((x) => {
+    const o = beforeList.get(x.id);
+    return o && !l.updated.includes(x) && pos(before.lists, o) !== pos(after.lists, x);
+  });
+  for (const x of [...l.updated, ...moved]) await check(sb.from("lists").update(toRow.lists(x, pos(after.lists, x))).eq("id", x.id), "update list");
 
   // cards, comments kept apart (own table, so internal ones can be hidden)
   const c = changes(before.cards, after.cards, ({ comments, ...rest }) => rest);
   if (c.added.length) await check(sb.from("cards").insert(c.added.map(toRow.cards)), "add task");
   if (isStaff) for (const x of c.updated) await check(sb.from("cards").update(toRow.cards(x)).eq("id", x.id), "update task");
 
-  const oldComments = new Set(before.cards.flatMap((x) => x.comments.map((m) => m.id)));
+  const oldComments = new Map(before.cards.flatMap((x) => x.comments.map((m) => [m.id, m] as const)));
   const newComments = after.cards.flatMap((x) => x.comments.filter((m) => !oldComments.has(m.id)).map((m) => ({ id: m.id, card_id: x.id, board_id: x.boardId, user_id: me, text: m.text, internal: m.internal })));
   if (newComments.length) await check(sb.from("comments").insert(newComments), "add comment");
+  for (const x of after.cards)
+    for (const m of x.comments) {
+      const o = oldComments.get(m.id);
+      if (o && o !== m && o.text !== m.text && m.userId === me)
+        await check(sb.from("comments").update({ text: m.text, edited_at: m.editedAt ?? new Date().toISOString() }).eq("id", m.id), "edit comment");
+    }
+  const cardsGone = new Set(c.removed.map((x) => x.id));
+  const keptComments = new Set(after.cards.flatMap((x) => x.comments.map((m) => m.id)));
+  const droppedComments = before.cards.filter((x) => !cardsGone.has(x.id)).flatMap((x) => x.comments.filter((m) => !keptComments.has(m.id)).map((m) => m.id));
+  if (droppedComments.length) await check(sb.from("comments").delete().in("id", droppedComments), "delete comment");
 
   await simple<ClientRequest>("client_requests", "requests", toRow.requests, isStaff);
+  const rq = changes(before.requests, after.requests);
+  if (isStaff && rq.removed.length) await check(sb.from("client_requests").delete().in("id", rq.removed.map((x) => x.id)), "delete request");
 
   // notifications: send new ones; only your own can be marked read
   const nt = changes(before.notifications, after.notifications);
@@ -394,6 +433,8 @@ export async function pushChanges(before: LiveData, after: LiveData, role: User[
   const mine = nt.updated.filter((x) => x.userId === me);
   const readIds = mine.filter((x) => x.read).map((x) => x.id);
   if (readIds.length) await check(sb.from("notifications").update({ read: true }).in("id", readIds), "mark read");
+  const clearIds = nt.removed.filter((x) => x.userId === me).map((x) => x.id);
+  if (clearIds.length) await check(sb.from("notifications").delete().in("id", clearIds), "clear notifications");
 
   const ac = changes(before.activity, after.activity);
   if (ac.added.length) await check(sb.from("activity").insert(ac.added.map(toRow.activity)), "log");
@@ -411,6 +452,8 @@ export async function pushChanges(before: LiveData, after: LiveData, role: User[
   if (isStaff) {
     const ms = changes(before.messages, after.messages);
     if (ms.added.length) await check(sb.from("project_messages").insert(ms.added.map((m) => ({ id: m.id, board_id: m.boardId, user_id: me, text: m.text }))), "send message");
+    for (const m of ms.updated)
+      if (m.userId === me) await check(sb.from("project_messages").update({ text: m.text, edited_at: m.editedAt ?? new Date().toISOString() }).eq("id", m.id), "edit message");
     if (ms.removed.length) await check(sb.from("project_messages").delete().in("id", ms.removed.map((m) => m.id)), "delete message");
 
     const dc = changes(before.docs, after.docs);
@@ -444,7 +487,26 @@ export async function pushChanges(before: LiveData, after: LiveData, role: User[
 
     const te = changes(before.timeEntries, after.timeEntries);
     if (te.added.length) await check(sb.from("time_entries").insert(te.added.map(toRow.timeEntries)), "log time");
+    for (const x of te.updated) await check(sb.from("time_entries").update({ minutes: x.minutes, note: x.note, spent_on: x.spentOn }).eq("id", x.id), "edit time");
     if (te.removed.length) await check(sb.from("time_entries").delete().in("id", te.removed.map((x) => x.id)), "remove time");
+  }
+
+  // Deletions last, children before parents (a deleted project takes its columns and tasks with it).
+  if (isStaff) {
+    const goneBoards = new Set(b.removed.map((x) => x.id));
+    const cardIds = c.removed.filter((x) => !goneBoards.has(x.boardId)).map((x) => x.id);
+    if (cardIds.length) await check(sb.from("cards").delete().in("id", cardIds), "delete task");
+    const listIds = l.removed.filter((x) => !goneBoards.has(x.boardId)).map((x) => x.id);
+    if (listIds.length) await check(sb.from("lists").delete().in("id", listIds), "delete column");
+    if (goneBoards.size) await check(sb.from("boards").delete().in("id", [...goneBoards]), "delete project");
+    const lb = changes(before.labels, after.labels);
+    if (lb.removed.length) await check(sb.from("labels").delete().in("id", lb.removed.map((x) => x.id)), "delete label");
+  }
+  if (role === "admin") {
+    const cl = changes(before.clients, after.clients);
+    if (cl.removed.length) await check(sb.from("clients").delete().in("id", cl.removed.map((x) => x.id)), "delete client");
+    const tm = changes(before.teams, after.teams);
+    if (tm.removed.length) await check(sb.from("teams").delete().in("id", tm.removed.map((x) => x.id)), "delete team");
   }
 }
 

@@ -15,6 +15,28 @@ export interface User {
   emailAlerts?: boolean;
   /** Live only: the 9 am daily digest. */
   emailDigest?: boolean;
+  /** Abilities an admin has switched off for this member (missing = allowed). */
+  permissions?: Partial<Record<Permission, boolean>>;
+}
+
+/** What an admin can switch off per member. Admins can always do everything; clients use the portal. */
+export type Permission = "create_projects" | "edit_projects" | "create_tasks" | "edit_all_tasks" | "delete_tasks" | "track_time" | "project_chat";
+export const PERMISSIONS: { key: Permission; label: string; hint: string }[] = [
+  { key: "create_projects", label: "Create projects", hint: "Start new projects" },
+  { key: "edit_projects", label: "Edit projects", hint: "Rename projects, change members, columns, fields and automations" },
+  { key: "create_tasks", label: "Create tasks", hint: "Add new tasks to their projects" },
+  { key: "edit_all_tasks", label: "Edit every task", hint: "When off, they can only change tasks assigned to them, claimed by them or given out by them" },
+  { key: "delete_tasks", label: "Delete tasks", hint: "Delete tasks for good (archiving stays allowed)" },
+  { key: "track_time", label: "Time and budgets", hint: "Log time, see timesheets and hour budgets" },
+  { key: "project_chat", label: "Project chat", hint: "Read and write in project chat" },
+];
+
+/** Someone invited who hasn't signed in yet. */
+export interface Invite {
+  email: string;
+  name: string;
+  role: Role;
+  at: string;
 }
 
 export interface Team {
@@ -117,6 +139,7 @@ export interface Comment {
   text: string;
   internal: boolean;
   at: string;
+  editedAt?: string;
 }
 
 export interface HistoryItem {
@@ -232,6 +255,7 @@ export interface Message {
   userId: string;
   text: string;
   at: string;
+  editedAt?: string;
 }
 
 /** A written page on a project (brief, meeting notes, specs); can be shared with the client. */

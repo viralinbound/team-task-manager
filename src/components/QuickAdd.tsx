@@ -66,7 +66,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
         }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || "Something went wrong. Please try again.");
+      if (!res.ok) throw new Error(body.error || tr("Something went wrong. Please try again."));
       setDrafts((body.tasks as Omit<Draft, "keep">[]).map((t) => ({ ...t, keep: true })));
       setNote(body.note ?? "");
     } catch (e) {
@@ -100,7 +100,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
           <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
             <Icon name="sparkle" className="text-brand" /> {tr("AI quick-add")}
           </h2>
-          <p className="mt-1 text-sm text-muted">Write tasks the way you'd say them, or paste meeting notes. You'll check everything before it's added to “{board.name}”.</p>
+          <p className="mt-1 text-sm text-muted">{tr("Write tasks the way you'd say them, or paste meeting notes. You'll check everything before it's added to “{name}”.", { name: board.name })}</p>
         </div>
         <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-sunken" aria-label={tr("Close")}>
           <Icon name="x" />
@@ -136,7 +136,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
               <button type="button" onClick={() => setText(EXAMPLES[mode])} className="font-semibold text-brand hover:underline">
                 {tr("Try the example")}
               </button>
-              <span>Names, dates (“Friday”, “next week”) and words like “urgent” are understood.</span>
+              <span>{tr("Names, dates (“Friday”, “next week”) and words like “urgent” are understood.")}</span>
               <span className="ml-auto">{text.length.toLocaleString(loc())} / 15,000</span>
             </div>
             {error && <p className="rounded-lg bg-urgent-soft px-3 py-2 text-sm text-urgent">{error}</p>}
@@ -151,7 +151,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
                 {drafts.map((d, i) => (
                   <li key={i} className={cn("rounded-xl border p-3", d.keep ? "border-line" : "border-dashed border-line opacity-50")}>
                     <div className="flex items-start gap-2">
-                      <input type="checkbox" checked={d.keep} onChange={(e) => update(i, { keep: e.target.checked })} className="mt-2.5 h-4 w-4 accent-[var(--color-brand)]" aria-label={`Include ${d.title}`} />
+                      <input type="checkbox" checked={d.keep} onChange={(e) => update(i, { keep: e.target.checked })} className="mt-2.5 h-4 w-4 accent-[var(--color-brand)]" aria-label={tr("Include {title}", { title: d.title })} />
                       <div className="min-w-0 flex-1 space-y-2">
                         <input value={d.title} onChange={(e) => update(i, { title: e.target.value })} className={cn(inputCls, "font-semibold")} aria-label={tr("Task title")} />
                         {d.description && <p className="text-xs text-muted">{d.description}</p>}
@@ -189,7 +189,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
                           <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                             {d.assigneeIds.length > 1 && (
                               <span className="flex items-center gap-1">
-                                also {d.assigneeIds.slice(1).map((id) => <Avatar key={id} user={s.users.find((u) => u.id === id)} size={18} />)}
+                                {tr("also")} {d.assigneeIds.slice(1).map((id) => <Avatar key={id} user={s.users.find((u) => u.id === id)} size={18} />)}
                               </span>
                             )}
                             {d.labelIds.map((id) => {
@@ -200,7 +200,7 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
                                 </span>
                               ) : null;
                             })}
-                            {d.subtasks.length > 0 && <span>· {d.subtasks.length} subtasks: {d.subtasks.join(", ")}</span>}
+                            {d.subtasks.length > 0 && <span>· {tr(d.subtasks.length === 1 ? "{n} subtask: {list}" : "{n} subtasks: {list}", { n: d.subtasks.length, list: d.subtasks.join(", ") })}</span>}
                           </div>
                         )}
                       </div>
@@ -217,13 +217,13 @@ export function QuickAdd({ board, onClose }: { board: Board; onClose: () => void
         {drafts ? (
           <>
             <Button variant="ghost" className="mr-auto" onClick={() => setDrafts(null)}>
-              ← Edit text
+              {tr("← Edit text")}
             </Button>
             <Button variant="ghost" onClick={onClose}>
               {tr("Cancel")}
             </Button>
             <Button onClick={add} disabled={!kept.length}>
-              Add {kept.length} task{kept.length === 1 ? "" : "s"}
+              {tr(kept.length === 1 ? "Add {n} task" : "Add {n} tasks", { n: kept.length })}
             </Button>
           </>
         ) : (

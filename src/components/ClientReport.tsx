@@ -93,9 +93,9 @@ export function ClientReport({ clientId, portal }: { clientId: string; portal?: 
 
         <div className="grid grid-cols-3 gap-3 py-5 text-center">
           {[
-            [totals.done, "finished this week", "text-ok"],
-            [totals.waiting, "waiting for your approval", totals.waiting ? "text-high" : ""],
-            [totals.upcoming, "due in the next 2 weeks", ""],
+            [totals.done, tr("finished this week"), "text-ok"],
+            [totals.waiting, tr("waiting for your approval"), totals.waiting ? "text-high" : ""],
+            [totals.upcoming, tr("due in the next 2 weeks"), ""],
           ].map(([n, l, tone]) => (
             <div key={l as string} className="rounded-xl bg-canvas px-2 py-3">
               <p className={`font-display text-3xl font-semibold ${tone}`}>{n}</p>
@@ -112,27 +112,27 @@ export function ClientReport({ clientId, portal }: { clientId: string; portal?: 
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <h2 className="text-lg font-semibold">{x.b.name}</h2>
                 <span className="text-xs text-muted">
-                  {x.done}/{x.total} tasks done{x.b.dueDate ? ` · deadline ${fmt(x.b.dueDate)}` : ""}
+                  {x.b.dueDate ? tr("{done}/{total} tasks done · deadline {date}", { done: x.done, total: x.total, date: fmt(x.b.dueDate) }) : tr("{done}/{total} tasks done", { done: x.done, total: x.total })}
                 </span>
                 <Progress value={x.total ? x.done / x.total : 0} className="ml-auto w-28" />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <List title={tr("Finished this week")} items={x.doneWeek} empty="Nothing finished this week." tone="text-ok" />
-                <List title={tr("In progress")} items={x.doing} empty="Nothing in progress right now." />
-                <List title={tr("Waiting for your approval")} items={x.waiting} empty="Nothing waiting on you." tone={x.waiting.length ? "text-high" : undefined} />
-                <List title={tr("Coming up")} items={x.upcoming} empty="Nothing due in the next 2 weeks." extra={(c) => `due ${fmt(c.due!)}`} />
-                {x.late.length > 0 && <List title={tr("Running late")} items={x.late} empty="" tone="text-urgent" extra={(c) => `was due ${fmt(c.due!)}`} />}
+                <List title={tr("Finished this week")} items={x.doneWeek} empty={tr("Nothing finished this week.")} tone="text-ok" />
+                <List title={tr("In progress")} items={x.doing} empty={tr("Nothing in progress right now.")} />
+                <List title={tr("Waiting for your approval")} items={x.waiting} empty={tr("Nothing waiting on you.")} tone={x.waiting.length ? "text-high" : undefined} />
+                <List title={tr("Coming up")} items={x.upcoming} empty={tr("Nothing due in the next 2 weeks.")} extra={(c) => tr("due {date}", { date: fmt(c.due!) })} />
+                {x.late.length > 0 && <List title={tr("Running late")} items={x.late} empty="" tone="text-urgent" extra={(c) => tr("was due {date}", { date: fmt(c.due!) })} />}
               </div>
               {x.requests.length > 0 && (
                 <p className="mt-3 text-xs text-muted">
-                  {x.requests.length} new request{x.requests.length > 1 ? "s" : ""} this week: {x.requests.map((r) => `“${r.title}”`).join(", ")}
+                  {tr(x.requests.length > 1 ? "{n} new requests this week: {list}" : "{n} new request this week: {list}", { n: x.requests.length, list: x.requests.map((r) => `“${r.title}”`).join(", ") })}
                 </p>
               )}
             </section>
           ))}
         </div>
 
-        <footer className="mt-8 border-t border-line pt-4 text-[11px] text-faint">Prepared {end.toLocaleDateString(loc(), { day: "numeric", month: "long", year: "numeric" })} from Workboard.</footer>
+        <footer className="mt-8 border-t border-line pt-4 text-[11px] text-faint">{tr("Prepared {date} from Workboard.", { date: end.toLocaleDateString(loc(), { day: "numeric", month: "long", year: "numeric" }) })}</footer>
       </article>
     </div>
   );

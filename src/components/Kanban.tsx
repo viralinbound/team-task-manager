@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   closestCorners,
   DndContext,
@@ -94,9 +94,9 @@ export function Kanban({ boardId, onOpen, client, dim }: { boardId: string; onOp
   const columns = (
     <div className="scroll-thin -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       {lists.map((l) => (
-        <Column key={l.id} list={l} ids={cols[l.id] ?? []} byId={byId} onOpen={onOpen} client={client} dim={dim} boardId={boardId} />
+        <Column key={l.id} list={l} ids={cols[l.id] ?? []} byId={byId} onOpen={onOpen} client={client} dim={dim} boardId={boardId} first={l === lists[0]} last={l === lists[lists.length - 1]} />
       ))}
-      {!client && <AddList boardId={boardId} />}
+      {!client && s.can("edit_projects") && <AddList boardId={boardId} />}
     </div>
   );
 
@@ -110,7 +110,7 @@ export function Kanban({ boardId, onOpen, client, dim }: { boardId: string; onOp
   );
 }
 
-function Column({ list, ids, byId, onOpen, client, dim, boardId }: { list: List; ids: string[]; byId: Map<string, Card>; onOpen: (id: string) => void; client?: boolean; dim?: (c: Card) => boolean; boardId: string }) {
+function Column({ list, ids, byId, onOpen, client, dim, boardId, first, last }: { list: List; ids: string[]; byId: Map<string, Card>; onOpen: (id: string) => void; client?: boolean; dim?: (c: Card) => boolean; boardId: string; first: boolean; last: boolean }) {
   const { setNodeRef, isOver } = useDroppableSafe(list.id, client);
   const s = useStore();
   const [adding, setAdding] = useState(false);
@@ -120,10 +120,11 @@ function Column({ list, ids, byId, onOpen, client, dim, boardId }: { list: List;
   return (
     <div className={cn("flex max-h-[calc(100dvh-12rem)] w-[280px] shrink-0 snap-start flex-col rounded-2xl", tone, isOver && "ring-2 ring-brand/40")}>
       <div className="flex items-center gap-2 px-3.5 pt-3 pb-2">
-        <h3 className="text-[13px] font-semibold text-ink">{list.name}</h3>
+        <h3 className="min-w-0 truncate text-[13px] font-semibold text-ink">{list.name}</h3>
         <span className="rounded-full bg-surface/80 px-1.5 text-[11px] font-semibold text-muted">{ids.length}</span>
         {list.kind === "approval" && <span className="ml-auto text-[10px] font-semibold tracking-wide text-brand uppercase">{tr("Client")}</span>}
         {list.kind === "requests" && <span className="ml-auto text-[10px] font-semibold tracking-wide text-high uppercase">{tr("Incoming")}</span>}
+        {!client && s.can("edit_projects") && <ColumnMenu list={list} count={ids.length} first={first} last={last} />}
       </div>
       <div ref={setNodeRef} className="scroll-thin flex min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
         {client ? (
@@ -139,9 +140,9 @@ function Column({ list, ids, byId, onOpen, client, dim, boardId }: { list: List;
             })}
           </SortableContext>
         )}
-        {ids.length === 0 && <p className="rounded-lg border border-dashed border-line-strong/70 py-5 text-center text-xs text-faint">{client ? "Nothing here" : "Drop cards here"}</p>}
+        {ids.length === 0 && <p className="rounded-lg border border-dashed border-line-strong/70 py-5 text-center text-xs text-faint">{client ? tr("Nothing here") : tr("Drop cards here")}</p>}
       </div>
-      {!client && (
+      {!client && s.can("create_tasks") && (
         <div className="px-2 pb-2">
           {adding ? (
             <form
@@ -193,7 +194,8 @@ function useDroppableSafe(id: string, disabled?: boolean) {
 }
 
 function SortableCard({ card, onOpen, dimmed }: { card: Card; onOpen: () => void; dimmed: boolean }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
+  const s = useStore();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, disabled: !s.canEditCard(card) });
   return (
     <div
       ref={setNodeRef}
@@ -237,6 +239,79 @@ function AddList({ boardId }: { boardId: string }) {
         <button onClick={() => setOpen(true)} className="flex h-11 w-full items-center gap-2 rounded-2xl border border-dashed border-line-strong px-4 text-sm font-medium text-muted hover:border-brand hover:text-ink">
           <Icon name="plus" size={16} /> {tr("Add another list")}
         </button>
+      )}
+    </div>
+  );
+}
+
+/** Column "⋯" menu: rename, move left / right, delete (its tasks move to the next column). */
+function ColumnMenu({ list, count, first, last }: { list: List; count: number; first: boolean; last: boolean }) {
+  const s = useStore();
+  const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(list.name);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, [open]);
+  const onlyOne = first && last;
+  const item = "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent";
+  return (
+    <div ref={ref} className={cn("relative", !list.kind && "ml-auto")}>
+      <button onClick={() => setOpen((o) => !o)} className="rounded-md p-1 text-faint hover:bg-surface hover:text-ink" aria-label={tr("Column options")} aria-haspopup="menu" aria-expanded={open}>
+        <Icon name="more" size={16} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-40 mt-1 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
+          {renaming ? (
+            <form
+              className="p-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (name.trim()) s.renameList(list.id, name.trim().slice(0, 100));
+                setRenaming(false);
+                setOpen(false);
+              }}
+            >
+              <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className={inputCls} aria-label={tr("Column name")} />
+              <div className="mt-1.5 flex gap-1.5">
+                <Button size="sm" type="submit">
+                  {tr("Save")}
+                </Button>
+                <Button size="sm" variant="ghost" type="button" onClick={() => setRenaming(false)}>
+                  {tr("Cancel")}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <button role="menuitem" className={item} onClick={() => setRenaming(true)}>
+                <Icon name="edit" size={15} /> {tr("Rename column")}
+              </button>
+              <button role="menuitem" className={item} disabled={first} onClick={() => (s.moveList(list.id, -1), setOpen(false))}>
+                <Icon name="prev" size={15} /> {tr("Move left")}
+              </button>
+              <button role="menuitem" className={item} disabled={last} onClick={() => (s.moveList(list.id, 1), setOpen(false))}>
+                <Icon name="next" size={15} /> {tr("Move right")}
+              </button>
+              <button
+                role="menuitem"
+                className={cn(item, "text-urgent")}
+                disabled={onlyOne && count > 0}
+                onClick={() => {
+                  const msg = count ? tr("Delete “{name}”? Its {n} tasks move to the column next to it.", { name: list.name, n: count }) : tr("Delete “{name}”?", { name: list.name });
+                  if (confirm(msg)) s.deleteList(list.id);
+                  setOpen(false);
+                }}
+              >
+                <Icon name="trash" size={15} /> {tr("Delete column")}
+              </button>
+            </>
+          )}
+        </div>
       )}
     </div>
   );

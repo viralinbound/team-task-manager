@@ -8,9 +8,17 @@ import { useStore } from "@/lib/store";
 import { LIVE, supabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/format";
 import { tr } from "@/lib/i18n";
+import { LanguageSelect } from "@/components/LanguageSelect";
 
 export default function LoginPage() {
-  return LIVE ? <LiveLogin /> : <DemoLogin />;
+  return (
+    <>
+      <div className="fixed top-4 right-4 z-20">
+        <LanguageSelect />
+      </div>
+      {LIVE ? <LiveLogin /> : <DemoLogin />}
+    </>
+  );
 }
 
 /** Real sign-in: we email a one-time link. No passwords to store or reset. */
@@ -20,7 +28,7 @@ function LiveLogin() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("error")) setError("That sign-in link has expired or was already used. Request a new one.");
+    if (new URLSearchParams(window.location.search).get("error")) setError(tr("That sign-in link has expired or was already used. Request a new one."));
     supabase()
       .auth.getUser()
       .then(({ data }) => data.user && window.location.replace("/"));
@@ -35,7 +43,7 @@ function LiveLogin() {
         <span className="relative font-display text-2xl font-semibold">Workboard</span>
         <div className="relative mt-auto max-w-md">
           <h1 className="font-display text-[44px] leading-[1.05] font-semibold">{tr("Every task has an owner. Every client knows where things stand.")}</h1>
-          <p className="mt-5 text-[15px] leading-relaxed text-canvas/75">Assign work to people or teams, see your own day at a glance, and let clients approve work without a single WhatsApp follow-up.</p>
+          <p className="mt-5 text-[15px] leading-relaxed text-canvas/75">{tr("Assign work to people or teams, see your own day at a glance, and let clients approve work without a single WhatsApp follow-up.")}</p>
         </div>
       </div>
 
@@ -45,14 +53,14 @@ function LiveLogin() {
           {state === "sent" ? (
             <div className="mt-8 rounded-xl bg-ok-soft p-5 text-sm text-ok">
               <p className="font-semibold">{tr("Check your email")}</p>
-              <p className="mt-1">We sent a sign-in link to {email}. Open it on this device. It works once and expires in an hour.</p>
+              <p className="mt-1">{tr("We sent a sign-in link to {email}. Open it on this device. It works once and expires in an hour.", { email })}</p>
               <button onClick={() => setState("idle")} className="mt-3 text-xs font-semibold underline">
                 {tr("Use a different email")}
               </button>
             </div>
           ) : (
             <>
-              <p className="mt-1.5 text-sm text-muted">Enter your work email and we&apos;ll send you a sign-in link.</p>
+              <p className="mt-1.5 text-sm text-muted">{tr("Enter your work email and we'll send you a sign-in link.")}</p>
               <form
                 className="mt-8 space-y-4"
                 onSubmit={async (e) => {
@@ -74,10 +82,10 @@ function LiveLogin() {
                 </Field>
                 {error && <p className="rounded-lg bg-urgent-soft px-3 py-2 text-xs text-urgent">{error}</p>}
                 <Button type="submit" className="w-full" disabled={state === "sending"}>
-                  {state === "sending" ? "Sending…" : "Email me a sign-in link"}
+                  {state === "sending" ? tr("Sending…") : tr("Email me a sign-in link")}
                 </Button>
               </form>
-              <p className="mt-6 text-xs leading-relaxed text-muted">Only people your admin has invited can get in. If you were invited, use the same email the invite went to.</p>
+              <p className="mt-6 text-xs leading-relaxed text-muted">{tr("Only people your admin has invited can get in. If you were invited, use the same email the invite went to.")}</p>
             </>
           )}
         </div>
@@ -110,7 +118,7 @@ function DemoLogin() {
 
         <div className="relative mt-auto max-w-md">
           <h1 className="font-display text-[44px] leading-[1.05] font-semibold">{tr("Every task has an owner. Every client knows where things stand.")}</h1>
-          <p className="mt-5 text-[15px] leading-relaxed text-canvas/75">Assign work to people or teams, see your own day at a glance, and let clients approve work without a single WhatsApp follow-up.</p>
+          <p className="mt-5 text-[15px] leading-relaxed text-canvas/75">{tr("Assign work to people or teams, see your own day at a glance, and let clients approve work without a single WhatsApp follow-up.")}</p>
           <div className="mt-8 flex items-center gap-3">
             <span className="flex -space-x-2">
               {s.users
@@ -154,7 +162,7 @@ function DemoLogin() {
                   {tr("Sign in")}
                 </Button>
                 <div className="flex items-center gap-3 text-xs text-faint">
-                  <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+                  <span className="h-px flex-1 bg-line" /> {tr("or")} <span className="h-px flex-1 bg-line" />
                 </div>
                 <Button type="button" variant="outline" className="w-full" onClick={() => enter("admin")}>
                   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
@@ -167,7 +175,7 @@ function DemoLogin() {
                 </Button>
               </form>
               <p className="mt-6 text-center text-xs text-muted">
-                Got an invite?{" "}
+                {tr("Got an invite?")}{" "}
                 <button onClick={() => setMode("invite")} className="font-semibold text-brand hover:underline">
                   {tr("Accept it here")}
                 </button>
@@ -178,7 +186,7 @@ function DemoLogin() {
           {mode === "forgot" && (
             <>
               <h2 className="font-display text-3xl font-semibold">{tr("Reset password")}</h2>
-              <p className="mt-1.5 text-sm text-muted">We&apos;ll email you a link to set a new one.</p>
+              <p className="mt-1.5 text-sm text-muted">{tr("We'll email you a link to set a new one.")}</p>
               {sent ? (
                 <p className="mt-8 rounded-xl bg-ok-soft p-4 text-sm text-ok">{tr("Check your inbox for the reset link.")}</p>
               ) : (
@@ -198,7 +206,7 @@ function DemoLogin() {
                 </form>
               )}
               <button onClick={() => (setMode("login"), setSent(false))} className="mt-6 text-xs font-semibold text-brand hover:underline">
-                ← Back to sign in
+                {tr("← Back to sign in")}
               </button>
             </>
           )}
@@ -206,7 +214,7 @@ function DemoLogin() {
           {mode === "invite" && (
             <>
               <h2 className="font-display text-3xl font-semibold">{tr("Join your team")}</h2>
-              <p className="mt-1.5 text-sm text-muted">Aarav Mehta invited you to Workboard as a Member of the Design team.</p>
+              <p className="mt-1.5 text-sm text-muted">{tr("{name} invited you to Workboard as a Member of the Design team.", { name: "Aarav Mehta" })}</p>
               <form
                 className="mt-8 space-y-4"
                 onSubmit={(e) => {
@@ -225,7 +233,7 @@ function DemoLogin() {
                 </Button>
               </form>
               <button onClick={() => setMode("login")} className="mt-6 text-xs font-semibold text-brand hover:underline">
-                ← Back to sign in
+                {tr("← Back to sign in")}
               </button>
             </>
           )}
@@ -235,14 +243,14 @@ function DemoLogin() {
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               {(["admin", "member", "client"] as const).map((r) => (
                 <button key={r} onClick={() => enter(r)} className={cn("rounded-lg border border-line bg-surface py-2 text-xs font-semibold capitalize hover:border-brand hover:text-brand")}>
-                  {r}
+                  {tr(r === "admin" ? "Admin" : r === "member" ? "Member" : "Client")}
                 </button>
               ))}
             </div>
           </div>
           <p className="mt-6 text-center text-xs text-faint">
             <Link href="/" className="hover:underline">
-              Skip to the app →
+              {tr("Skip to the app →")}
             </Link>
           </p>
         </div>

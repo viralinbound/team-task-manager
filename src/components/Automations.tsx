@@ -48,8 +48,10 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
   const setAction = (rule: Automation, i: number, a: AutomationAction) => update(rule.id, { actions: rule.actions.map((x, j) => (j === i ? a : x)) });
 
   const describe = (r: Automation) => {
-    const when = r.trigger.type === "created" ? "a task is created" : `a task moves to ${lists.find((l) => l.id === (r.trigger as { listId: string }).listId)?.name ?? "?"}`;
-    return `When ${when}`;
+    const n = r.actions.length;
+    if (r.trigger.type === "created") return tr(n > 1 ? "When a task is created, run {n} steps." : "When a task is created, run {n} step.", { n });
+    const list = lists.find((l) => l.id === (r.trigger as { listId: string }).listId)?.name ?? "?";
+    return tr(n > 1 ? "When a task moves to {list}, run {n} steps." : "When a task moves to {list}, run {n} step.", { list, n });
   };
 
   const sel = "h-8 rounded-lg border border-line bg-surface px-2 text-xs";
@@ -58,11 +60,11 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
     <Modal open onClose={onClose} label={tr("Automations")} width="max-w-3xl">
       <div className="border-b border-line px-6 pt-6 pb-4">
         <h2 className="font-display text-2xl font-semibold">{tr("Automations")}</h2>
-        <p className="mt-1 text-sm text-muted">Rules that do routine steps for you on “{board.name}”. They run when someone moves or creates a task, and each run is noted in the task's history.</p>
+        <p className="mt-1 text-sm text-muted">{tr("Rules that do routine steps for you on “{name}”. They run when someone moves or creates a task, and each run is noted in the task's history.", { name: board.name })}</p>
       </div>
 
       <div className="max-h-[62vh] space-y-3 overflow-y-auto px-6 py-5">
-        {rules.length === 0 && <p className="text-sm text-muted">No rules yet. Example: when a task moves to “Client Approval”, assign the account manager and notify the founder.</p>}
+        {rules.length === 0 && <p className="text-sm text-muted">{tr("No rules yet. Example: when a task moves to “Client Approval”, assign the account manager and notify the founder.")}</p>}
         {rules.map((r) => (
           <div key={r.id} className={cn("rounded-xl border p-4", r.enabled ? "border-line" : "border-dashed border-line opacity-60")}>
             <div className="flex items-center gap-2">
@@ -70,7 +72,7 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
               <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold">
                 <input type="checkbox" checked={r.enabled} onChange={(e) => update(r.id, { enabled: e.target.checked })} className="accent-[var(--color-brand)]" /> {tr("On")}
               </label>
-              <button onClick={() => confirm(`Delete the rule “${r.name}”?`) && setRules((x) => x.filter((y) => y.id !== r.id))} className="rounded p-1 text-faint hover:text-urgent" aria-label={tr("Delete rule")}>
+              <button onClick={() => confirm(tr("Delete the rule “{name}”?", { name: r.name })) && setRules((x) => x.filter((y) => y.id !== r.id))} className="rounded p-1 text-faint hover:text-urgent" aria-label={tr("Delete rule")}>
                 <Icon name="x" size={16} />
               </button>
             </div>
@@ -83,10 +85,10 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
                 className={sel}
                 aria-label={tr("Trigger")}
               >
-                <option value="created">a task is created</option>
+                <option value="created">{tr("a task is created")}</option>
                 {lists.map((l) => (
                   <option key={l.id} value={l.id}>
-                    a task moves to {l.name}
+                    {tr("a task moves to {list}", { list: l.name })}
                   </option>
                 ))}
               </select>
@@ -95,11 +97,11 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
             <div className="mt-2 space-y-1.5">
               {r.actions.map((a, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="w-10 font-semibold text-ink-soft">{i === 0 ? "then" : "and"}</span>
+                  <span className="w-10 font-semibold text-ink-soft">{i === 0 ? tr("then") : tr("and")}</span>
                   <select value={a.type} onChange={(e) => setAction(r, i, blankAction(e.target.value as AutomationAction["type"]))} className={sel} aria-label={tr("Action")}>
                     {ACTIONS.map((x) => (
                       <option key={x.type} value={x.type}>
-                        {x.label}
+                        {tr(x.label)}
                       </option>
                     ))}
                   </select>
@@ -144,8 +146,8 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
                   )}
                   {a.type === "share" && (
                     <select value={a.value ? "show" : "hide"} onChange={(e) => setAction(r, i, { ...a, value: e.target.value === "show" })} className={sel} aria-label={tr("Client visibility")}>
-                      <option value="show">show to client</option>
-                      <option value="hide">hide from client</option>
+                      <option value="show">{tr("show to client")}</option>
+                      <option value="hide">{tr("hide from client")}</option>
                     </select>
                   )}
                   {r.actions.length > 1 && (
@@ -156,10 +158,10 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
                 </div>
               ))}
               <button onClick={() => update(r.id, { actions: [...r.actions, blankAction("notify")] })} className="ml-12 text-xs font-semibold text-brand hover:underline">
-                + Add another step
+                {tr("+ Add another step")}
               </button>
             </div>
-            <p className="mt-2 text-[11px] text-faint">{describe(r)}, run {r.actions.length} step{r.actions.length > 1 ? "s" : ""}.</p>
+            <p className="mt-2 text-[11px] text-faint">{describe(r)}</p>
           </div>
         ))}
 
@@ -178,7 +180,7 @@ export function AutomationsModal({ board, onClose }: { board: Board; onClose: ()
           }
           className="w-full rounded-xl border border-dashed border-line-strong py-3 text-sm font-semibold text-muted hover:border-brand hover:text-brand"
         >
-          + Add a rule
+          {tr("+ Add a rule")}
         </button>
       </div>
 

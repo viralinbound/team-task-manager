@@ -40,7 +40,7 @@ function SearchInner() {
       </div>
 
       {!term && <Empty title={tr("Type to search")} sub={tr("Try “logo”, “Apex” or “Priya”.")} />}
-      {term && cards.length + boards.length + people.length === 0 && <Empty title={`Nothing found for “${q}”`} />}
+      {term && cards.length + boards.length + people.length === 0 && <Empty title={tr("Nothing found for “{q}”", { q })} />}
 
       {boards.length > 0 && (
         <section className="mb-8">
@@ -76,7 +76,7 @@ function SearchInner() {
 
       {cards.length > 0 && (
         <section>
-          <h2 className="mb-3 text-xs font-semibold tracking-wide text-faint uppercase">Tasks ({cards.length})</h2>
+          <h2 className="mb-3 text-xs font-semibold tracking-wide text-faint uppercase">{tr("Tasks ({n})", { n: cards.length })}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map((c) => (
               <CardTile key={c.id} card={c} onOpen={() => setOpenId(c.id)} showBoard />

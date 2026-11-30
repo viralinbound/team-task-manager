@@ -134,11 +134,11 @@ export default function MyTasks() {
             <ul className="divide-y divide-line">
               {subtasks.map(({ c, i }) => (
                 <li key={i.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                  <input type="checkbox" checked={i.done} onChange={() => s.toggleCheck(c.id, i.id)} className="h-4 w-4 accent-[var(--color-brand)]" aria-label={`Done: ${i.text}`} />
+                  <input type="checkbox" checked={i.done} onChange={() => s.toggleCheck(c.id, i.id)} className="h-4 w-4 accent-[var(--color-brand)]" aria-label={tr("Done: {text}", { text: i.text })} />
                   <span className="min-w-0 flex-1 basis-52">
                     <span className="block truncate text-sm font-medium">{i.text}</span>
                     <button onClick={() => setOpenId(c.id)} className="block truncate text-left text-xs text-muted hover:underline">
-                      in “{c.title}” · {boardById(c.boardId)?.name}
+                      {tr("in “{title}”", { title: c.title })} · {boardById(c.boardId)?.name}
                     </button>
                   </span>
                   <DueChip due={i.due} compact />

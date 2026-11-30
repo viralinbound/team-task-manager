@@ -22,14 +22,14 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
   const read = async (f: File | undefined) => {
     if (!f) return;
     setError("");
-    if (f.size > 25 * 1024 * 1024) return setError("That file is over 25 MB. Export a single board, not the whole workspace.");
+    if (f.size > 25 * 1024 * 1024) return setError(tr("That file is over 25 MB. Export a single board, not the whole workspace."));
     try {
       const parsed = parseTrello(await f.text());
       setData(parsed);
       setName(parsed.name);
     } catch (e) {
       setData(null);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e instanceof Error ? tr(e.message) : String(e));
     }
   };
 
@@ -48,14 +48,16 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
       <div className="border-b border-line px-6 pt-6 pb-4">
         <h2 className="font-display text-2xl font-semibold">{tr("Import from Trello")}</h2>
         <p className="mt-1 text-sm text-muted">
-          In Trello, open the board → <b>menu (⋯)</b> → <b>{tr("Print, export and share")}</b> → <b>{tr("Export as JSON")}</b>, save the file, then choose it here.
+          {tr("In Trello, open the board → {menu} → {print} → {export}, save the file, then choose it here.")
+            .split(/\{(menu|print|export)\}/)
+            .map((part, i) => (i % 2 ? <b key={i}>{part === "menu" ? tr("menu (⋯)") : part === "print" ? tr("Print, export and share") : tr("Export as JSON")}</b> : part))}
         </p>
       </div>
 
       <div className="max-h-[65vh] space-y-5 overflow-y-auto px-6 py-5">
         <label className={cn("flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-6 text-center", data ? "border-ok bg-ok-soft/40" : "border-line-strong hover:border-brand")}>
           <Icon name={data ? "check" : "download"} className={data ? "text-ok" : "text-faint"} />
-          <span className="mt-2 text-sm font-medium">{data ? `Loaded “${data.name}”. Choose another file` : "Choose the Trello .json file"}</span>
+          <span className="mt-2 text-sm font-medium">{data ? tr("Loaded “{name}”. Choose another file", { name: data.name }) : tr("Choose the Trello .json file")}</span>
           <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
         </label>
         {error && <p className="rounded-lg bg-urgent-soft px-3 py-2 text-sm text-urgent">{error}</p>}
@@ -64,10 +66,10 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
           <>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
-                [data.lists.length, "lists"],
-                [data.cards.length, "cards"],
-                [subs, "checklist items"],
-                [comments, "comments"],
+                [data.lists.length, tr("lists")],
+                [data.cards.length, tr("cards")],
+                [subs, tr("checklist items")],
+                [comments, tr("comments")],
               ].map(([n, l]) => (
                 <div key={l as string} className="rounded-xl bg-canvas px-3 py-2.5 text-center">
                   <p className="font-display text-2xl font-semibold">{n}</p>
@@ -81,15 +83,15 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
                   {l.name} · {data.cards.filter((c) => c.list === i).length}
                 </span>
               ))}
-              {!data.lists.some((l) => l.kind === "done") && <span className="rounded-md bg-ok-soft px-2 py-0.5 font-medium text-ok">+ Done (added)</span>}
+              {!data.lists.some((l) => l.kind === "done") && <span className="rounded-md bg-ok-soft px-2 py-0.5 font-medium text-ok">{tr("+ Done (added)")}</span>}
             </div>
             <ul className="space-y-1 text-xs text-muted">
-              <li>• Cards come in unassigned and hidden from the client. Assign people and share cards after import.</li>
-              <li>• Checklists become subtasks; labels and due dates carry over; Trello comments become internal comments.</li>
-              <li>• Trello file attachments come in as links in the card description.</li>
+              <li>• {tr("Cards come in unassigned and hidden from the client. Assign people and share cards after import.")}</li>
+              <li>• {tr("Checklists become subtasks; labels and due dates carry over; Trello comments become internal comments.")}</li>
+              <li>• {tr("Trello file attachments come in as links in the card description.")}</li>
               {(data.skipped.archivedCards > 0 || data.skipped.archivedLists > 0) && (
                 <li>
-                  • Skipping archived items: {data.skipped.archivedCards} card{data.skipped.archivedCards === 1 ? "" : "s"}, {data.skipped.archivedLists} list{data.skipped.archivedLists === 1 ? "" : "s"}.
+                  • {tr("Skipping archived items: {cards} card(s), {lists} list(s).", { cards: data.skipped.archivedCards, lists: data.skipped.archivedLists })}
                 </li>
               )}
             </ul>
@@ -137,7 +139,7 @@ export function ImportTrello({ onClose }: { onClose: () => void }) {
           {tr("Cancel")}
         </Button>
         <Button onClick={go} disabled={!data || !name.trim()}>
-          Import {data ? `${data.cards.length} cards` : ""}
+          {data ? tr("Import {n} cards", { n: data.cards.length }) : tr("Import")}
         </Button>
       </div>
     </Modal>

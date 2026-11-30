@@ -12,10 +12,10 @@ import { ImportTrello } from "@/components/ImportTrello";
 import { tr } from "@/lib/i18n";
 
 const STATUS: { key: "all" | NonNullable<Board["status"]>; label: string }[] = [
-  { key: "all", label: tr("All") },
-  { key: "active", label: tr("Active") },
-  { key: "on-hold", label: tr("On hold") },
-  { key: "completed", label: tr("Completed") },
+  { key: "all", label: "All" },
+  { key: "active", label: "Active" },
+  { key: "on-hold", label: "On hold" },
+  { key: "completed", label: "Completed" },
 ];
 
 export default function ProjectsPage() {
@@ -27,7 +27,7 @@ export default function ProjectsPage() {
   const [status, setStatus] = useState<(typeof STATUS)[number]["key"]>("all");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [importing, setImporting] = useState(false);
-  const canCreate = s.me.role !== "viewer";
+  const canCreate = s.can("create_projects");
 
   const list = visibleBoards.filter(
     (b) =>
@@ -39,7 +39,7 @@ export default function ProjectsPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <PageHeader title={tr("Projects")} sub={`${visibleBoards.length} projects · ${new Set(visibleBoards.filter((b) => b.clientId).map((b) => b.clientId)).size} clients · ${visibleBoards.filter((b) => !b.clientId).length} internal`}>
+      <PageHeader title={tr("Projects")} sub={tr("{projects} projects · {clients} clients · {internal} internal", { projects: visibleBoards.length, clients: new Set(visibleBoards.filter((b) => b.clientId).map((b) => b.clientId)).size, internal: visibleBoards.filter((b) => !b.clientId).length })}>
         {canCreate && (
           <Button variant="outline" onClick={() => setImporting(true)}>
             <Icon name="download" size={16} /> {tr("Import from Trello")}
@@ -67,7 +67,7 @@ export default function ProjectsPage() {
           ))}
           <option value="internal">{tr("Internal")}</option>
         </select>
-        <div className="inline-flex rounded-xl border border-line bg-surface p-1">
+        <div className="scroll-thin inline-flex max-w-full overflow-x-auto rounded-xl border border-line bg-surface p-1 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           {STATUS.map((st) => (
             <button key={st.key} onClick={() => setStatus(st.key)} className={cn("rounded-lg px-3 py-1.5 text-xs font-semibold", status === st.key ? "bg-ink text-canvas" : "text-ink-soft hover:bg-sunken")}>
               {tr(st.label)} <span className="opacity-60">{count(st.key)}</span>
@@ -76,7 +76,7 @@ export default function ProjectsPage() {
         </div>
         <div className="ml-auto inline-flex rounded-xl border border-line bg-surface p-1">
           {(["grid", "list"] as const).map((v) => (
-            <button key={v} onClick={() => setView(v)} className={cn("grid h-8 w-9 place-items-center rounded-lg", view === v ? "bg-sunken text-ink" : "text-muted hover:text-ink")} aria-label={`${v} view`}>
+            <button key={v} onClick={() => setView(v)} className={cn("grid h-8 w-9 place-items-center rounded-lg", view === v ? "bg-sunken text-ink" : "text-muted hover:text-ink")} aria-label={v === "grid" ? tr("Grid view") : tr("List view")}>
               <Icon name={v === "grid" ? "grid" : "rows"} size={16} />
             </button>
           ))}
@@ -121,7 +121,7 @@ export default function ProjectsPage() {
                           {b.cover && <img src={b.cover} alt="" className="h-10 w-14 rounded-lg object-cover" />}
                           <span className="min-w-0">
                             <span className="block truncate font-semibold hover:underline">{b.name}</span>
-                            <span className="block truncate text-xs text-muted">{c?.name ?? "Internal"}</span>
+                            <span className="block truncate text-xs text-muted">{c?.name ?? tr("Internal")}</span>
                           </span>
                         </Link>
                       </td>

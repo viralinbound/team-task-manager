@@ -67,7 +67,7 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex flex-col bg-ink text-canvas lg:flex-row" role="dialog" aria-modal aria-label={`Review ${attachment.name}`}>
+    <div className="fixed inset-0 z-[60] flex flex-col bg-ink text-canvas lg:flex-row" role="dialog" aria-modal aria-label={tr("Review {name}", { name: attachment.name })}>
       {/* image */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="flex items-center gap-3 px-4 py-3">
@@ -76,7 +76,7 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
           </button>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{attachment.name}</p>
-            <p className="truncate text-xs text-canvas/60">{card.title} · click anywhere on the image to leave feedback</p>
+            <p className="truncate text-xs text-canvas/60">{card.title} · {tr("click anywhere on the image to leave feedback")}</p>
           </div>
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
@@ -100,7 +100,7 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
                     p.resolved ? "bg-ok/80" : p.internal ? "bg-ink" : "bg-brand",
                     active === p.id && "scale-125 ring-4 ring-white/40",
                   )}
-                  aria-label={`Pin ${number.get(p.id)}`}
+                  aria-label={tr("Pin {n}", { n: number.get(p.id) ?? "" })}
                 >
                   {p.resolved ? <Icon name="check" size={13} /> : number.get(p.id)}
                 </button>
@@ -149,14 +149,14 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
       <aside className="flex max-h-[38dvh] w-full shrink-0 flex-col bg-surface text-ink lg:max-h-none lg:w-80">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <p className="text-sm font-semibold">
-            Feedback <span className="text-muted">· {open} open</span>
+            {tr("Feedback")} <span className="text-muted">· {tr("{n} open", { n: open })}</span>
           </p>
           <label className="flex items-center gap-1.5 text-xs text-muted">
             <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} className="accent-[var(--color-brand)]" /> {tr("Show resolved")}
           </label>
         </div>
         <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
-          {pins.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">{all.length ? "Everything is resolved." : "No feedback yet. Click a spot on the image to add some."}</li>}
+          {pins.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">{all.length ? tr("Everything is resolved.") : tr("No feedback yet. Click a spot on the image to add some.")}</li>}
           {pins.map((p) => {
             const who = userById(p.userId);
             const canResolve = staff || p.userId === s.me.id;
@@ -165,10 +165,10 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
                 <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white", p.resolved ? "bg-ok" : p.internal ? "bg-ink" : "bg-brand")}>{number.get(p.id)}</span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 text-xs text-muted">
-                    <Avatar user={who} size={16} /> <span className="font-semibold text-ink-soft">{who?.name.split(" ")[0] ?? "Someone"}</span> · {timeAgo(p.at)}
+                    <Avatar user={who} size={16} /> <span className="font-semibold text-ink-soft">{who?.name.split(" ")[0] ?? tr("Someone")}</span> · {timeAgo(p.at)}
                     {p.internal && (
                       <span className="rounded bg-sunken px-1 text-[10px] font-semibold">
-                        <Icon name="lock" size={10} className="inline" /> team
+                        <Icon name="lock" size={10} className="inline" /> {tr("team")}
                       </span>
                     )}
                   </p>
@@ -176,11 +176,11 @@ export function ProofViewer({ card, attachment, onClose }: { card: Card; attachm
                   <div className="mt-1.5 flex gap-3 text-xs font-semibold">
                     {canResolve && (
                       <button onClick={() => s.togglePin(p.id)} className="text-brand hover:underline">
-                        {p.resolved ? "Reopen" : "Mark resolved"}
+                        {p.resolved ? tr("Reopen") : tr("Mark resolved")}
                       </button>
                     )}
                     {(p.userId === s.me.id || s.me.role === "admin") && (
-                      <button onClick={() => confirm("Delete this pin?") && s.removePin(p.id)} className="text-muted hover:text-urgent">
+                      <button onClick={() => confirm(tr("Delete this pin?")) && s.removePin(p.id)} className="text-muted hover:text-urgent">
                         {tr("Delete")}
                       </button>
                     )}

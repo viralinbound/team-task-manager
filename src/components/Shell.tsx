@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useHelpers, useStore } from "@/lib/store";
 import { cn, timeAgo } from "@/lib/format";
-import { Avatar, Icon } from "./ui";
+import { Avatar, Icon, roleLabel } from "./ui";
 import { useNewProject } from "./NewProject";
 import { tr } from "@/lib/i18n";
 
@@ -52,6 +52,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => setOpen(false), [path]);
 
+  // live presence: tell teammates which page I'm on (CardModal adds the open task)
+  const { setPresence } = s;
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).get("card")) setPresence({ path });
+  }, [path, setPresence]);
+  const timesheetsOff = !s.can("track_time");
+  useEffect(() => {
+    if (s.hydrated && timesheetsOff && !isClient && path.startsWith("/timesheets")) router.replace("/");
+  }, [s.hydrated, timesheetsOff, isClient, path, router]);
+
   const active = (href: string) => (href === "/" || href === "/portal" ? path === href : path.startsWith(href));
 
   const NavLink = ({ href, label, icon, badge }: { href: string; label: string; icon: string; badge?: number }) => (
@@ -88,7 +98,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       <nav className="flex flex-col gap-0.5">
-        {(isClient ? clientNav : staffNav).map((n) => (
+        {(isClient ? clientNav : staffNav.filter((n) => n.href !== "/timesheets" || !timesheetsOff)).map((n) => (
           <NavLink key={n.href} {...n} badge={n.href === "/notifications" ? unread : undefined} />
         ))}
       </nav>
@@ -107,7 +117,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
         <div className="mb-1.5 flex items-center justify-between pr-1.5 pl-3">
           <p className="text-[11px] font-semibold tracking-wide text-faint uppercase">{isClient ? tr("Your projects") : tr("Projects")}</p>
-          {!isClient && s.me.role !== "viewer" && (
+          {!isClient && s.can("create_projects") && (
             <button onClick={() => newProject()} className="focus-ring grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-sunken hover:text-brand" aria-label={tr("New project")} title={tr("New project")}>
               <Icon name="plus" size={15} />
             </button>
@@ -187,6 +197,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
         <div className="flex-1 sm:hidden" />
         {!s.live && <ViewAs />}
+        {!isClient && <Online />}
         <Bell />
       </header>
 
@@ -200,6 +211,38 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0">{children}</main>
+    </div>
+  );
+}
+
+/** Teammates online right now (live). Hover shows where they are. */
+function Online() {
+  const s = useStore();
+  const { boardById } = useHelpers();
+  const others = Object.entries(s.online).filter(([id]) => id !== s.me.id);
+  if (!others.length) return null;
+  const where = (p: { path: string; cardId?: string }) => {
+    const card = p.cardId ? s.cards.find((c) => c.id === p.cardId) : undefined;
+    if (card) return tr("on “{title}”", { title: card.title });
+    const m = p.path.match(/^\/boards\/([^/]+)/);
+    const b = m ? boardById(m[1]) : undefined;
+    return b ? tr("in {name}", { name: b.name }) : "";
+  };
+  return (
+    <div className="hidden items-center gap-2 sm:flex" aria-label={tr("Online now")}>
+      <span className="flex -space-x-1.5">
+        {others.slice(0, 5).map(([id, p]) => {
+          const u = s.users.find((x) => x.id === id);
+          if (!u) return null;
+          return (
+            <span key={id} className="relative" title={`${u.name} ${where(p)}`.trim()}>
+              <Avatar user={u} size={26} ring />
+              <span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full bg-ok ring-2 ring-canvas" />
+            </span>
+          );
+        })}
+      </span>
+      <span className="text-xs font-medium text-muted">{tr("{n} online", { n: others.length })}</span>
     </div>
   );
 }
@@ -221,7 +264,7 @@ function ViewAs() {
       <button onClick={() => setOpen((o) => !o)} className="focus-ring flex h-9 items-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink-soft hover:border-brand">
         <Icon name="eye" size={15} className="text-brand" />
         <span className="hidden sm:inline">{tr("View as")}</span>
-        <span className="rounded bg-sunken px-1.5 py-0.5 capitalize">{s.me.role}</span>
+        <span className="rounded bg-sunken px-1.5 py-0.5 capitalize">{roleLabel(s.me.role)}</span>
       </button>
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
@@ -240,7 +283,7 @@ function ViewAs() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{u!.name}</span>
                 <span className="block truncate text-xs text-muted capitalize">
-                  {u!.role} · {u!.title}
+                  {roleLabel(u!.role)} · {u!.title}
                 </span>
               </span>
               {s.me.id === u!.id && <Icon name="check" className="text-brand" size={16} />}
@@ -284,7 +327,7 @@ function Bell() {
             </button>
           </div>
           <ul className="max-h-96 overflow-y-auto">
-            {mine.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">You&apos;re all caught up.</li>}
+            {mine.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">{tr("You're all caught up.")}</li>}
             {mine.slice(0, 8).map((n) => (
               <li key={n.id}>
                 <button

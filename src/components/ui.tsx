@@ -11,6 +11,11 @@ import {
   Check,
   CheckSquare,
   Clock,
+  Copy,
+  MoreHorizontal,
+  Pencil,
+  ShieldCheck,
+  Trash2,
   Download,
   Eye,
   Flag,
@@ -41,9 +46,12 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import type { Priority, User } from "@/lib/types";
+import type { Priority, Role, User } from "@/lib/types";
 import { cn, dueLabel, dueState, initials, PRIORITY } from "@/lib/format";
 import { tr } from "@/lib/i18n";
+
+/** A role's name for display (the stored value stays English). */
+export const roleLabel = (r: Role) => tr(r === "admin" ? "Admin" : r === "member" ? "Member" : r === "client" ? "Client" : "No access");
 
 /* ---------- Icons: Lucide, mapped to the short names the screens use ---------- */
 const ICONS: Record<string, LucideIcon> = {
@@ -84,6 +92,11 @@ const ICONS: Record<string, LucideIcon> = {
   table: Table2,
   prev: ChevronLeft,
   next: ChevronRight,
+  edit: Pencil,
+  trash: Trash2,
+  copy: Copy,
+  more: MoreHorizontal,
+  shield: ShieldCheck,
 };
 
 export function Icon({ name, className, size = 18, fill }: { name: string; className?: string; size?: number; fill?: boolean }) {
@@ -226,9 +239,9 @@ export function Progress({ value, className }: { value: number; className?: stri
 export function PageHeader({ eyebrow, title, children, sub }: { eyebrow?: string; title: string; sub?: string; children?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+      <div className="min-w-0 max-w-full">
         {eyebrow && <p className="mb-1 text-xs font-semibold tracking-wide text-brand uppercase">{tr(eyebrow)}</p>}
-        <h1 className="font-display text-[28px] leading-tight font-semibold text-ink sm:text-[32px]">{tr(title)}</h1>
+        <h1 className="font-display text-[28px] leading-tight font-semibold [overflow-wrap:anywhere] text-ink sm:text-[32px]">{tr(title)}</h1>
         {sub && <p className="mt-1 text-sm text-muted">{tr(sub)}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

@@ -136,8 +136,8 @@ export default function AdminDashboard() {
                       <span className="h-full bg-urgent" style={{ width: `${(od / maxLoad) * 100}%` }} />
                     </span>
                     <span className="w-24 text-right text-xs">
-                      <span className={cn("font-semibold", heavy ? "text-urgent" : "text-ink")}>{o} open</span>
-                      <span className="block text-[11px] text-faint">{done} done</span>
+                      <span className={cn("font-semibold", heavy ? "text-urgent" : "text-ink")}>{tr("{n} open", { n: o })}</span>
+                      <span className="block text-[11px] text-faint">{tr("{n} done", { n: done })}</span>
                     </span>
                   </li>
                 );
@@ -173,7 +173,7 @@ export default function AdminDashboard() {
                             {c.image ? <img src={c.image} alt="" className="h-7 w-7 rounded-md object-cover" /> : <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />}
                             {c.name}
                           </Link>
-                          {c.status !== "active" && <span className="text-[11px] text-faint capitalize">{c.status}</span>}
+                          {c.status !== "active" && <span className="text-[11px] text-faint capitalize">{tr(c.status === "paused" ? "Paused" : c.status === "completed" ? "Completed" : "Active")}</span>}
                         </td>
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-2">
@@ -197,7 +197,7 @@ export default function AdminDashboard() {
           {/* Needs attention */}
           <Panel title={tr("Needs attention")}>
             <ul className="divide-y divide-line">
-              {[...overdue.map((c) => ({ c, why: `${-daysUntil(c.due!)}d overdue`, tone: "text-urgent" })), ...unclaimed.map((c) => ({ c, why: `Unclaimed · ${teamById(c.teamId)?.name}`, tone: "text-high" }))].map(({ c, why, tone }) => (
+              {[...overdue.map((c) => ({ c, why: tr("{n}d overdue", { n: -daysUntil(c.due!) }), tone: "text-urgent" })), ...unclaimed.map((c) => ({ c, why: tr("Unclaimed · {team}", { team: teamById(c.teamId)?.name ?? "" }), tone: "text-high" }))].map(({ c, why, tone }) => (
                 <li key={c.id + why}>
                   <Link href={`/boards/${c.boardId}?card=${c.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas/50">
                     <span className={cn("w-32 shrink-0 text-xs font-semibold", tone)}>{why}</span>
@@ -229,7 +229,7 @@ export default function AdminDashboard() {
                     <Chip color={t.color}>{t.name}</Chip>
                     <p className="mt-2 font-display text-2xl font-semibold">{tc.length}</p>
                     <p className="text-xs text-muted">
-                      open · <span className={tc.some((c) => dueState(c.due) === "overdue") ? "font-semibold text-urgent" : ""}>{tc.filter((c) => dueState(c.due) === "overdue").length} overdue</span>
+                      {tr("open")} · <span className={tc.some((c) => dueState(c.due) === "overdue") ? "font-semibold text-urgent" : ""}>{tr("{n} overdue", { n: tc.filter((c) => dueState(c.due) === "overdue").length })}</span>
                     </p>
                   </li>
                 );
@@ -263,19 +263,19 @@ export default function AdminDashboard() {
 
           <RiskCheck />
 
-          <Panel title={tr("Time logged this week")} action={<span className="text-xs font-semibold text-muted">{hm(weekTotal)} total</span>}>
+          <Panel title={tr("Time logged this week")} action={<span className="text-xs font-semibold text-muted">{tr("{time} total", { time: hm(weekTotal) })}</span>}>
             {week.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-muted">No time logged since Monday. People log time from the Time section inside any task.</p>
+              <p className="px-5 py-6 text-sm text-muted">{tr("No time logged since Monday. People log time from the Time section inside any task.")}</p>
             ) : (
               <div className="grid gap-px bg-line sm:grid-cols-2">
                 {(
                   [
-                    ["By person", timeByPerson.map(([id, m]) => [userById(id)?.name ?? "Former member", m] as const)],
-                    ["By project", timeByProject.map(([id, m]) => [boardById(id)?.name ?? "Removed project", m] as const)],
+                    ["By person", timeByPerson.map(([id, m]) => [userById(id)?.name ?? tr("Former member"), m] as const)],
+                    ["By project", timeByProject.map(([id, m]) => [boardById(id)?.name ?? tr("Removed project"), m] as const)],
                   ] as const
                 ).map(([title, rows]) => (
                   <div key={title} className="bg-surface px-5 py-3">
-                    <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-faint uppercase">{title}</p>
+                    <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-faint uppercase">{tr(title)}</p>
                     <ul className="space-y-1.5">
                       {rows.slice(0, 6).map(([label, m]) => (
                         <li key={label} className="flex items-center gap-2 text-sm">

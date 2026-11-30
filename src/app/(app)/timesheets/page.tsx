@@ -121,7 +121,7 @@ export default function TimesheetsPage() {
               <tr key={r.cardId} className="hover:bg-canvas/40">
                 <td className="max-w-[20rem] px-4 py-2">
                   <button onClick={() => r.card && setOpenCard(r.cardId)} className="block w-full text-left">
-                    <span className="block truncate font-medium">{r.card?.title ?? "(deleted task)"}</span>
+                    <span className="block truncate font-medium">{r.card?.title ?? tr("(deleted task)")}</span>
                     <span className="block truncate text-[11px] text-muted">{r.card ? `${clientById(boardById(r.card.boardId)?.clientId)?.name ?? tr("Internal")} · ${boardById(r.card.boardId)?.name}` : ""}</span>
                   </button>
                 </td>

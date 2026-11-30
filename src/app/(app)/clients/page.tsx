@@ -27,7 +27,7 @@ export default function ClientsPage() {
 
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search clients")} className={cn(inputCls, "mb-5 max-w-xs")} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
         {list.map((c) => {
           const boards = s.boards.filter((b) => b.clientId === c.id);
           const cc = s.cards.filter((k) => !k.archived && boardById(k.boardId)?.clientId === c.id);
@@ -49,12 +49,12 @@ export default function ClientsPage() {
                   <p className="truncate font-semibold">{c.name}</p>
                   <p className="truncate text-xs text-muted">{c.industry}</p>
                 </div>
-                <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize", STATUS[c.status])}>{c.status}</span>
+                <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize", STATUS[c.status])}>{c.status === "active" ? tr("Active") : c.status === "paused" ? tr("Paused") : tr("Completed")}</span>
               </div>
               <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-                <Stat n={boards.length} l="Projects" />
+                <Stat n={boards.length} l={tr("Projects")} />
                 <Stat n={cc.length - d} l={tr("Open")} />
-                <Stat n={od} l="Overdue" tone={od ? "text-urgent" : ""} />
+                <Stat n={od} l={tr("Overdue")} tone={od ? "text-urgent" : ""} />
               </div>
               <Progress value={cc.length ? d / cc.length : 0} className="mt-4" />
               <div className="mt-3 flex items-center justify-between text-xs text-muted">

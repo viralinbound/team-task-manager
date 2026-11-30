@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { admin, APP_URL } from "@/lib/email";
+import { rateLimited, TOO_MANY } from "@/lib/ratelimit";
 
 /**
  * Personal calendar feed (iCalendar). Subscribe to it from Google Calendar ("Other calendars → From URL"),
@@ -27,7 +28,9 @@ const fold = (line: string) => {
   return out.join("\r\n");
 };
 
-export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  if (rateLimited(`cal:${ip}`, 60)) return new NextResponse(TOO_MANY, { status: 429, headers: { "Retry-After": "60" } });
   const { token: raw } = await params;
   const token = raw.replace(/\.ics$/i, "");
   if (!/^[0-9a-f-]{36}$/i.test(token)) return new NextResponse("Not found", { status: 404 });

@@ -28,7 +28,7 @@ export default function NewRequest() {
           <Icon name="check" size={26} />
         </span>
         <h1 className="mt-5 font-display text-3xl font-semibold">{tr("Request sent")}</h1>
-        <p className="mt-2 text-sm text-muted">The team has been notified. You&apos;ll get an update when it&apos;s accepted, started and finished.</p>
+        <p className="mt-2 text-sm text-muted">{tr("The team has been notified. You'll get an update when it's accepted, started and finished.")}</p>
         <div className="mt-6 flex justify-center gap-2">
           <Link href="/portal">
             <Button>{tr("Back to my projects")}</Button>
@@ -66,7 +66,7 @@ export default function NewRequest() {
             s.addRequest({ clientId: s.me.clientId!, boardId, title: title.trim(), description, priority, wantedBy: wantedBy || undefined }, { cardId, attachments });
             setSent(true);
           } catch (err) {
-            setError(`Couldn't upload your files: ${err instanceof Error ? err.message : err}`);
+            setError(tr("Couldn't upload your files: {error}", { error: err instanceof Error ? err.message : String(err) }));
           } finally {
             setBusy(false);
           }
@@ -82,7 +82,7 @@ export default function NewRequest() {
           </select>
         </Field>
         <Field label={tr("What do you need?")}>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Add our new showroom address to the website" className={inputCls} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr("e.g. Add our new showroom address to the website")} className={inputCls} />
         </Field>
         <Field label={tr("Details")} hint={tr("Links, examples, anything that helps.")}>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} className={inputCls} />
@@ -92,7 +92,7 @@ export default function NewRequest() {
             <div className="grid grid-cols-4 gap-1.5">
               {(Object.keys(PRIORITY) as Priority[]).map((p) => (
                 <button type="button" key={p} onClick={() => setPriority(p)} className={cn("rounded-lg border py-2 text-xs font-semibold", priority === p ? `${PRIORITY[p].bg} ${PRIORITY[p].text} border-transparent` : "border-line text-muted")}>
-                  {PRIORITY[p].label}
+                  {tr(PRIORITY[p].label)}
                 </button>
               ))}
             </div>
@@ -105,7 +105,7 @@ export default function NewRequest() {
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-line-strong px-4 py-6 text-center hover:border-brand">
             <Icon name="clip" className="text-faint" />
             <span className="mt-2 text-sm font-medium">{tr("Click to attach files")}</span>
-            <span className="text-xs text-faint">Images, PDFs, documents · up to 25 MB each</span>
+            <span className="text-xs text-faint">{tr("Images, PDFs, documents · up to 25 MB each")}</span>
             <input type="file" multiple className="hidden" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
           </label>
           {files.length > 0 && <p className="mt-2 text-xs text-muted">{files.map((f) => f.name).join(", ")}</p>}
@@ -118,7 +118,7 @@ export default function NewRequest() {
             </Button>
           </Link>
           <Button type="submit" disabled={!title.trim() || busy}>
-            {busy ? "Sending…" : "Send request"}
+            {busy ? tr("Sending…") : tr("Send request")}
           </Button>
         </div>
       </form>

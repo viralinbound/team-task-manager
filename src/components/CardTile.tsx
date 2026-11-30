@@ -40,7 +40,7 @@ export function CardTile({ card, onOpen, dragging, showBoard, client }: { card: 
 
       {waitingClaim && !client && (
         <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-high-soft px-2 py-0.5 text-[11px] font-semibold text-high">
-          <Icon name="team" size={13} /> {team.name} · waiting to be claimed
+          <Icon name="team" size={13} /> {tr("{team} · waiting to be claimed", { team: team.name })}
         </p>
       )}
 
@@ -58,7 +58,7 @@ export function CardTile({ card, onOpen, dragging, showBoard, client }: { card: 
           </span>
         )}
         {card.repeat && (
-          <span className="inline-flex items-center gap-1 text-[11px] text-muted" title={`Repeats ${card.repeat}`}>
+          <span className="inline-flex items-center gap-1 text-[11px] text-muted" title={card.repeat === "daily" ? tr("Repeats daily") : card.repeat === "weekly" ? tr("Repeats weekly") : tr("Repeats monthly")}>
             <Icon name="repeat" size={13} />
           </span>
         )}

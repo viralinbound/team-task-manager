@@ -100,12 +100,12 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
                     <button
                       type="button"
                       onClick={() => {
-                        if (!confirm(`Delete the template “${t.name}”? Projects already made from it stay as they are.`)) return;
+                        if (!confirm(tr("Delete the template “{name}”? Projects already made from it stay as they are.", { name: t.name }))) return;
                         if (template === t.id) setTemplate("blank");
                         s.deleteTemplate(t.id);
                       }}
                       className="absolute right-1.5 bottom-1.5 rounded p-1 text-faint opacity-0 group-hover:opacity-100 hover:bg-sunken hover:text-urgent focus:opacity-100"
-                      aria-label={`Delete template ${t.name}`}
+                      aria-label={tr("Delete template {name}", { name: t.name })}
                     >
                       <Icon name="x" size={13} />
                     </button>
@@ -120,15 +120,15 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
                   {l.name}
                 </span>
               ))}
-              {tasksIn(tpl) > 0 && <span className="ml-1">+ {tasksIn(tpl)} starter tasks</span>}
-              {(tpl.fields?.length ?? 0) > 0 && <span className="ml-1">· {tpl.fields!.length} custom fields</span>}
+              {tasksIn(tpl) > 0 && <span className="ml-1">{tr(tasksIn(tpl) === 1 ? "+ {n} starter task" : "+ {n} starter tasks", { n: tasksIn(tpl) })}</span>}
+              {(tpl.fields?.length ?? 0) > 0 && <span className="ml-1">· {tr(tpl.fields!.length === 1 ? "{n} custom field" : "{n} custom fields", { n: tpl.fields!.length })}</span>}
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Field label={tr("Project name")}>
-                <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Website Redesign" className={inputCls} />
+                <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("e.g. Website Redesign")} className={inputCls} />
               </Field>
             </div>
             <Field label={tr("Client")}>
@@ -140,7 +140,7 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
                 }}
                 className={inputCls}
               >
-                <option value="">Internal (no client)</option>
+                <option value="">{tr("Internal (no client)")}</option>
                 {s.clients.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -184,7 +184,7 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
           {/* members */}
           <div>
             <p className="mb-2 text-xs font-semibold text-ink-soft">
-              Team members <span className="font-normal text-faint">· {members.length} selected</span>
+              {tr("Team members")} <span className="font-normal text-faint">· {tr("{n} selected", { n: members.length })}</span>
             </p>
             <div className="flex flex-wrap gap-2">
               {staff.map((u) => {
@@ -203,7 +203,7 @@ function NewProjectForm({ initialClient, onClose }: { initialClient?: string; on
                 );
               })}
             </div>
-            {clientId && <p className="mt-2 text-xs text-muted">Client contacts see this project in their portal automatically. Only cards marked client-visible are shown.</p>}
+            {clientId && <p className="mt-2 text-xs text-muted">{tr("Client contacts see this project in their portal automatically. Only cards marked client-visible are shown.")}</p>}
           </div>
         </div>
 

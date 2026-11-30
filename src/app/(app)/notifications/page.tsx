@@ -11,12 +11,12 @@ import { tr } from "@/lib/i18n";
 const KIND: Record<Notification["kind"], { icon: string; tone: string; label: string }> = {
   assigned: { icon: "me", tone: "bg-brand-soft text-brand", label: "Assigned" },
   mention: { icon: "chat", tone: "bg-medium-soft text-medium", label: "Mention" },
-  comment: { icon: "chat", tone: "bg-sunken text-ink-soft", label: tr("Comment") },
-  due: { icon: "clock", tone: "bg-high-soft text-high", label: tr("Due") },
-  overdue: { icon: "clock", tone: "bg-urgent-soft text-urgent", label: tr("Overdue") },
+  comment: { icon: "chat", tone: "bg-sunken text-ink-soft", label: "Comment" },
+  due: { icon: "clock", tone: "bg-high-soft text-high", label: "Due" },
+  overdue: { icon: "clock", tone: "bg-urgent-soft text-urgent", label: "Overdue" },
   approval: { icon: "check", tone: "bg-ok-soft text-ok", label: "Approval" },
   request: { icon: "inbox", tone: "bg-high-soft text-high", label: "Request" },
-  team: { icon: "team", tone: "bg-sunken text-ink-soft", label: tr("Team") },
+  team: { icon: "team", tone: "bg-sunken text-ink-soft", label: "Team" },
 };
 
 export default function NotificationsPage() {
@@ -34,6 +34,11 @@ export default function NotificationsPage() {
         <Button variant="ghost" size="sm" onClick={s.markAllRead}>
           {tr("Mark all read")}
         </Button>
+        {s.notifications.some((n) => n.userId === s.me.id && n.read) && (
+          <Button variant="ghost" size="sm" onClick={() => confirm(tr("Delete all read notifications?")) && s.clearReadNotifications()}>
+            <Icon name="trash" size={14} /> {tr("Clear read")}
+          </Button>
+        )}
       </PageHeader>
       {mine.length === 0 ? (
         <Empty title={tr("You're all caught up")} />
@@ -42,7 +47,14 @@ export default function NotificationsPage() {
           {mine.map((n, i) => {
             const k = KIND[n.kind];
             return (
-              <li key={n.id} className={cn(i > 0 && "border-t border-line")}>
+              <li key={n.id} className={cn("group relative", i > 0 && "border-t border-line")}>
+                <button
+                  onClick={() => s.deleteNotification(n.id)}
+                  className="absolute top-3 right-3 z-10 rounded p-1 text-faint opacity-0 group-hover:opacity-100 hover:bg-sunken hover:text-urgent focus:opacity-100"
+                  aria-label={tr("Delete notification")}
+                >
+                  <Icon name="x" size={14} />
+                </button>
                 <button
                   onClick={() => {
                     s.markRead(n.id);
@@ -56,10 +68,10 @@ export default function NotificationsPage() {
                   <span className="min-w-0 flex-1">
                     <span className={cn("block text-sm", n.read ? "text-ink-soft" : "font-medium text-ink")}>{n.text}</span>
                     <span className="text-xs text-faint">
-                      {k.label} · {timeAgo(n.at)}
+                      {tr(k.label)} · {timeAgo(n.at)}
                     </span>
                   </span>
-                  {!n.read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand" />}
+                  {!n.read && <span className="mt-2 mr-6 h-2 w-2 shrink-0 rounded-full bg-brand" />}
                 </button>
               </li>
             );

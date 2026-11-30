@@ -40,14 +40,14 @@ export default function PortalHome() {
           {client.image && <img src={client.image} alt="" className="h-6 w-6 rounded-md object-cover" />}
           {client.name}
         </p>
-        <h1 className="mt-2 max-w-2xl font-display text-3xl font-semibold sm:text-4xl">Hello {s.me.name.split(" ")[0]}, here&apos;s where your projects stand.</h1>
+        <h1 className="mt-2 max-w-2xl font-display text-3xl font-semibold sm:text-4xl">{tr("Hello {name}, here's where your projects stand.", { name: s.me.name.split(" ")[0] })}</h1>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/portal/request" className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-lg bg-canvas px-4 text-sm font-semibold text-ink hover:bg-white">
             <Icon name="plus" size={16} /> {tr("New request")}
           </Link>
           {approvals.length > 0 && (
             <span className="inline-flex items-center gap-2 rounded-lg bg-canvas/10 px-3.5 text-sm font-semibold">
-              <span className="h-2 w-2 rounded-full bg-high" /> {approvals.length === 1 ? "1 item needs" : `${approvals.length} items need`} your approval
+              <span className="h-2 w-2 rounded-full bg-high" /> {approvals.length === 1 ? tr("1 item needs your approval") : tr("{n} items need your approval", { n: approvals.length })}
             </span>
           )}
         </div>
@@ -71,10 +71,10 @@ export default function PortalHome() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{c.title}</span>
                   <span className="block truncate text-xs text-muted">
-                    {boardById(c.boardId)?.name} · from {userById(c.assigneeIds[0])?.name.split(" ")[0] ?? "the team"}
+                    {boardById(c.boardId)?.name} · {tr("from {name}", { name: userById(c.assigneeIds[0])?.name.split(" ")[0] ?? tr("the team") })}
                   </span>
                 </span>
-                <span className="text-xs font-semibold text-brand">Review →</span>
+                <span className="text-xs font-semibold text-brand">{tr("Review →")}</span>
               </button>
             ))}
           </div>
@@ -99,7 +99,7 @@ export default function PortalHome() {
                 </div>
                 <Progress value={bc.length ? d / bc.length : 0} className="mt-3" />
                 <p className="mt-3 text-xs text-muted">
-                  {d} done · {doing} in progress · {bc.length - d - doing} to start
+                  {tr("{done} done · {doing} in progress · {todo} to start", { done: d, doing, todo: bc.length - d - doing })}
                 </p>
                 </div>
               </Link>
@@ -109,20 +109,19 @@ export default function PortalHome() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title={tr("Your requests")} action={<Link href="/portal/request" className="text-xs font-semibold text-brand hover:underline">+ New</Link>}>
+        <Panel title={tr("Your requests")} action={<Link href="/portal/request" className="text-xs font-semibold text-brand hover:underline">{tr("+ New")}</Link>}>
           <ul className="divide-y divide-line">
             {requests.map((r) => (
               <li key={r.id} className="flex items-center gap-3 px-5 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{r.title}</span>
                   <span className="text-xs text-muted">
-                    Sent {timeAgo(r.at)}
-                    {r.wantedBy && ` · wanted by ${shortDate(r.wantedBy)}`}
+                    {r.wantedBy ? tr("Sent {when} · wanted by {date}", { when: timeAgo(r.at), date: shortDate(r.wantedBy) }) : tr("Sent {when}", { when: timeAgo(r.at) })}
                   </span>
                 </span>
                 <PriorityPill p={r.priority} compact />
                 <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", r.status === "new" ? "bg-high-soft text-high" : r.status === "accepted" ? "bg-ok-soft text-ok" : "bg-sunken text-muted")}>
-                  {r.status === "new" ? "Received" : r.status === "accepted" ? "Accepted" : "Declined"}
+                  {r.status === "new" ? tr("Received") : r.status === "accepted" ? tr("Accepted") : tr("Declined")}
                 </span>
               </li>
             ))}

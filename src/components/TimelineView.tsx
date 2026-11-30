@@ -95,7 +95,7 @@ export function TimelineView({ cards, onOpen }: { cards: Card[]; onOpen: (id: st
             return (
               <div key={c.id} className="group flex border-b border-line/60 hover:bg-canvas/40">
                 <button onClick={() => onOpen(c.id)} className="flex w-60 shrink-0 items-center gap-2 px-4 py-2 text-left">
-                  <span className={cn("h-2 w-2 shrink-0 rounded-full", dot[c.priority])} title={PRIORITY[c.priority].label} />
+                  <span className={cn("h-2 w-2 shrink-0 rounded-full", dot[c.priority])} title={tr(PRIORITY[c.priority].label)} />
                   <span className="min-w-0">
                     <span className={cn("block truncate text-sm font-medium", done && "text-muted line-through")}>{c.title}</span>
                     <span className="block truncate text-[11px] text-faint">{listById(c.listId)?.name}</span>
@@ -124,9 +124,9 @@ export function TimelineView({ cards, onOpen }: { cards: Card[]; onOpen: (id: st
         </div>
       </div>
       <p className="border-t border-line px-4 py-2 text-[11px] text-faint">
-        {rows.length - visible.length > 0 && `${rows.length - visible.length} dated task${rows.length - visible.length > 1 ? "s are" : " is"} outside these weeks. `}
-        {undated > 0 && `${undated} task${undated > 1 ? "s have" : " has"} no dates. `}
-        Add a start date in a task to stretch its bar.
+        {rows.length - visible.length > 0 && `${tr(rows.length - visible.length > 1 ? "{n} dated tasks are outside these weeks." : "{n} dated task is outside these weeks.", { n: rows.length - visible.length })} `}
+        {undated > 0 && `${tr(undated > 1 ? "{n} tasks have no dates." : "{n} task has no dates.", { n: undated })} `}
+        {tr("Add a start date in a task to stretch its bar.")}
       </p>
     </div>
   );

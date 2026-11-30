@@ -11,7 +11,7 @@ import { loc, tr } from "@/lib/i18n";
 
 export function fieldText(f: FieldDef, v: FieldValue | undefined): string {
   if (v === undefined || v === "") return "";
-  if (f.type === "checkbox") return v ? "Yes" : "No";
+  if (f.type === "checkbox") return v ? tr("Yes") : tr("No");
   if (f.type === "date") return new Date(`${v}T00:00:00`).toLocaleDateString(loc(), { day: "numeric", month: "short", year: "numeric" });
   if (f.type === "number") return Number(v).toLocaleString(loc());
   return String(v);
@@ -132,6 +132,7 @@ export function TimeTracker({ card }: { card: Card }) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState<{ id: string; amount: string; note: string; day: string } | null>(null);
   const entries = s.timeEntries.filter((e) => e.cardId === card.id);
   const total = entries.reduce((n, e) => n + e.minutes, 0);
   const mine = entries.filter((e) => e.userId === s.me.id).reduce((n, e) => n + e.minutes, 0);
@@ -158,7 +159,7 @@ export function TimeTracker({ card }: { card: Card }) {
       <div className="flex flex-wrap items-center gap-2">
         {here ? (
           <Button type="button" variant="danger" size="sm" onClick={stop}>
-            <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> Stop · {String(Math.floor(elapsed / 3600)).padStart(2, "0")}:{String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
+            <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> {tr("Stop · {time}", { time: `${String(Math.floor(elapsed / 3600)).padStart(2, "0")}:${String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}` })}
           </Button>
         ) : (
           <Button
@@ -166,7 +167,7 @@ export function TimeTracker({ card }: { card: Card }) {
             variant="outline"
             size="sm"
             onClick={() => {
-              if (otherTask && !confirm(`A timer is running on “${otherTask.title}”. Stop it without saving and start here?`)) return;
+              if (otherTask && !confirm(tr("A timer is running on “{title}”. Stop it without saving and start here?", { title: otherTask.title }))) return;
               save({ cardId: card.id, startedAt: Date.now() });
             }}
           >
@@ -174,11 +175,11 @@ export function TimeTracker({ card }: { card: Card }) {
           </Button>
         )}
         <form
-          className="flex min-w-0 flex-1 items-center gap-2"
+          className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 sm:basis-auto"
           onSubmit={(e) => {
             e.preventDefault();
             const m = parseDuration(amount);
-            if (m < 1 || m > 1440) return setError("Enter time like 45m, 1h 30m or 1:30 (max 24h).");
+            if (m < 1 || m > 1440) return setError(tr("Enter time like 45m, 1h 30m or 1:30 (max 24h)."));
             s.logTime(card.id, m, note.trim());
             setAmount("");
             setNote("");
@@ -186,31 +187,62 @@ export function TimeTracker({ card }: { card: Card }) {
           }}
         >
           <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1h 30m" className="h-8 w-20 rounded-lg border border-line bg-surface px-2 text-xs" aria-label={tr("Time spent")} />
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("What did you do? (optional)")} className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-xs" aria-label="Note" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("What did you do? (optional)")} className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-xs" aria-label={tr("Note")} />
           <Button type="submit" variant="outline" size="sm">
             {tr("Log")}
           </Button>
         </form>
       </div>
       {error && <p className="mt-1.5 text-xs text-urgent">{error}</p>}
-      {otherTask && <p className="mt-1.5 text-[11px] text-high">Timer running on “{otherTask.title}”.</p>}
+      {otherTask && <p className="mt-1.5 text-[11px] text-high">{tr("Timer running on “{title}”.", { title: otherTask.title })}</p>}
 
       {entries.length > 0 && (
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
-          {entries.slice(0, 8).map((e) => (
-            <li key={e.id} className="group flex items-center gap-2.5 px-3 py-2 text-xs">
-              <Avatar user={userById(e.userId)} size={20} />
-              <span className="w-14 shrink-0 font-semibold">{hm(e.minutes)}</span>
-              <span className="min-w-0 flex-1 truncate text-muted">{e.note || "—"}</span>
-              <span className="shrink-0 text-faint">{new Date(`${e.spentOn}T00:00:00`).toLocaleDateString(loc(), { day: "numeric", month: "short" })}</span>
-              {(e.userId === s.me.id || s.me.role === "admin") && (
-                <button onClick={() => s.removeTime(e.id)} className="rounded p-0.5 text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100" aria-label={tr("Remove entry")}>
-                  <Icon name="x" size={13} />
-                </button>
-              )}
-            </li>
-          ))}
-          {entries.length > 8 && <li className="px-3 py-1.5 text-[11px] text-faint">+{entries.length - 8} older entries</li>}
+          {entries.slice(0, 8).map((e) =>
+            editing?.id === e.id ? (
+              <li key={e.id} className="px-3 py-2">
+                <form
+                  className="flex flex-wrap items-center gap-2 text-xs"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    const m = parseDuration(editing.amount);
+                    if (m < 1 || m > 1440) return setError(tr("Enter time like 45m, 1h 30m or 1:30 (max 24h)."));
+                    s.updateTime(e.id, { minutes: m, note: editing.note.trim(), spentOn: editing.day || e.spentOn });
+                    setEditing(null);
+                    setError("");
+                  }}
+                >
+                  <input autoFocus value={editing.amount} onChange={(x) => setEditing({ ...editing, amount: x.target.value })} className="h-8 w-20 rounded-lg border border-line bg-surface px-2" aria-label={tr("Time spent")} />
+                  <input type="date" value={editing.day} onChange={(x) => setEditing({ ...editing, day: x.target.value })} className="h-8 rounded-lg border border-line bg-surface px-2" aria-label={tr("Day")} />
+                  <input value={editing.note} maxLength={500} onChange={(x) => setEditing({ ...editing, note: x.target.value })} className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2" aria-label={tr("Note")} />
+                  <Button size="sm" type="submit">
+                    {tr("Save")}
+                  </Button>
+                  <Button size="sm" variant="ghost" type="button" onClick={() => setEditing(null)}>
+                    {tr("Cancel")}
+                  </Button>
+                </form>
+              </li>
+            ) : (
+              <li key={e.id} className="group flex items-center gap-2.5 px-3 py-2 text-xs">
+                <Avatar user={userById(e.userId)} size={20} />
+                <span className="w-14 shrink-0 font-semibold">{hm(e.minutes)}</span>
+                <span className="min-w-0 flex-1 truncate text-muted">{e.note || "—"}</span>
+                <span className="shrink-0 text-faint">{new Date(e.spentOn + "T00:00:00").toLocaleDateString(loc(), { day: "numeric", month: "short" })}</span>
+                {(e.userId === s.me.id || s.me.role === "admin") && (
+                  <>
+                    <button onClick={() => setEditing({ id: e.id, amount: hm(e.minutes), note: e.note, day: e.spentOn })} className="rounded p-0.5 text-faint opacity-0 group-hover:opacity-100 hover:text-ink focus:opacity-100" aria-label={tr("Edit entry")}>
+                      <Icon name="edit" size={13} />
+                    </button>
+                    <button onClick={() => s.removeTime(e.id)} className="rounded p-0.5 text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100" aria-label={tr("Remove entry")}>
+                      <Icon name="x" size={13} />
+                    </button>
+                  </>
+                )}
+              </li>
+            ),
+          )}
+          {entries.length > 8 && <li className="px-3 py-1.5 text-[11px] text-faint">{tr("+{n} older entries", { n: entries.length - 8 })}</li>}
         </ul>
       )}
     </section>

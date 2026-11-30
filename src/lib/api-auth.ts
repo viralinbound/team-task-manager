@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { admin } from "./email";
+import { rateLimited, TOO_MANY } from "./ratelimit";
 
 /**
  * Public API authentication: `Authorization: Bearer wb_...`.
@@ -19,6 +20,7 @@ export async function apiAuth(req: Request): Promise<{ db: ReturnType<typeof adm
     return NextResponse.json({ error: "The API isn't set up on this server." }, { status: 503 });
   }
   const hash = createHash("sha256").update(key).digest("hex");
+  if (rateLimited(`api:${hash}`, 120)) return NextResponse.json({ error: TOO_MANY }, { status: 429, headers: { "Retry-After": "60" } });
   const { data } = await db.from("api_keys").select("id,revoked,created_by").eq("key_hash", hash).maybeSingle();
   if (!data || data.revoked) return NextResponse.json({ error: "Invalid or revoked API key." }, { status: 401 });
   await db.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);

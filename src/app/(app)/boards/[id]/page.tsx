@@ -109,7 +109,7 @@ function BoardInner() {
 
       {/* filters */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="scroll-thin mr-1 flex max-w-full overflow-x-auto rounded-lg border border-line bg-surface p-0.5" role="tablist" aria-label="View">
+        <div className="scroll-thin mr-1 flex max-w-full overflow-x-auto rounded-lg border border-line bg-surface p-0.5" role="tablist" aria-label={tr("View")}>
           {(
             [
               ["board", "Board", "grid"],
@@ -161,13 +161,13 @@ function BoardInner() {
             {tr("Clear filters")}
           </button>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
           {requests.length > 0 && (
             <span className="rounded-full bg-high-soft px-2.5 py-1 text-xs font-semibold text-high">
-              {requests.length} new client request{requests.length > 1 ? "s" : ""}
+              {tr(requests.length > 1 ? "{n} new client requests" : "{n} new client request", { n: requests.length })}
             </span>
           )}
-          {(s.me.role === "admin" || s.me.role === "member") && (
+          {s.can("create_tasks") && (
             <button onClick={() => setQuickAdd(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand px-2.5 text-xs font-semibold text-white hover:bg-brand-strong">
               <Icon name="sparkle" size={14} /> {tr("AI quick-add")}
             </button>

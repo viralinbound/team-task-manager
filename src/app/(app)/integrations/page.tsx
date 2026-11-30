@@ -33,17 +33,17 @@ export default function IntegrationsPage() {
 
   const saveSlack = async (value: string) => {
     setSlackMsg("");
-    if (!s.live) return setSlackMsg("Connect a database first: Slack needs the live app.");
+    if (!s.live) return setSlackMsg(tr("Connect a database first: Slack needs the live app."));
     const { error } = await supabase().rpc("set_integration", { p_key: "slack_webhook", p_value: value });
     if (error) return setSlackMsg(error.message);
     setSlack(!!value);
     setSlackUrl("");
-    setSlackMsg(value ? "Slack connected. New projects, client requests and approvals will be posted there." : "Slack disconnected.");
+    setSlackMsg(value ? tr("Slack connected. New projects, client requests and approvals will be posted there.") : tr("Slack disconnected."));
   };
 
   const Row = ({ name, on, how }: { name: string; on: boolean | undefined; how: string }) => (
     <li className="flex items-start gap-3 px-5 py-3">
-      <span className={cn("mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", on ? "bg-ok-soft text-ok" : "bg-sunken text-muted")}>{on === undefined ? "…" : on ? tr("On") : "Off"}</span>
+      <span className={cn("mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", on ? "bg-ok-soft text-ok" : "bg-sunken text-muted")}>{on === undefined ? "…" : on ? tr("On") : tr("Off")}</span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{name}</span>
         {!on && <span className="block text-xs text-muted">{how}</span>}
@@ -57,33 +57,35 @@ export default function IntegrationsPage() {
       <div className="space-y-6">
         <Panel title={tr("Status")}>
           <ul className="divide-y divide-line">
-            <Row name="Email alerts and daily digest" on={status?.email} how="Add RESEND_API_KEY, EMAIL_FROM and APP_URL in Vercel → Settings → Environment Variables." />
-            <Row name="WhatsApp alerts" on={status?.whatsapp} how="Add WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID and an approved WHATSAPP_TEMPLATE (WhatsApp Business / Meta)." />
-            <Row name="AI quick-add and risk check" on={status?.ai} how="Add ANTHROPIC_API_KEY (console.anthropic.com → API Keys)." />
-            <Row name="Calendar feeds and public API" on={status?.calendar} how="Needs SUPABASE_SERVICE_ROLE_KEY on the server." />
-            <Row name="Slack" on={slack ?? undefined} how="Paste a Slack incoming-webhook link below." />
+            <Row name={tr("Email alerts and daily digest")} on={status?.email} how={tr("Add {a}, {b} and {c} in Vercel → Settings → Environment Variables.", { a: "RESEND_API_KEY", b: "EMAIL_FROM", c: "APP_URL" })} />
+            <Row name={tr("WhatsApp alerts")} on={status?.whatsapp} how={tr("Add {a}, {b} and an approved {c} (WhatsApp Business / Meta).", { a: "WHATSAPP_TOKEN", b: "WHATSAPP_PHONE_NUMBER_ID", c: "WHATSAPP_TEMPLATE" })} />
+            <Row name={tr("AI quick-add and risk check")} on={status?.ai} how={tr("Add {key} (console.anthropic.com → API Keys).", { key: "ANTHROPIC_API_KEY" })} />
+            <Row name={tr("Calendar feeds and public API")} on={status?.calendar} how={tr("Needs {key} on the server.", { key: "SUPABASE_SERVICE_ROLE_KEY" })} />
+            <Row name="Slack" on={slack ?? undefined} how={tr("Paste a Slack incoming-webhook link below.")} />
           </ul>
         </Panel>
 
         <Panel title={tr("Slack")}>
           <div className="space-y-3 p-5">
             <p className="text-sm text-muted">
-              Post new projects, client requests, approvals and finished work to a Slack channel. In Slack: <b>Apps → Incoming Webhooks → Add to Slack</b>, pick a channel, then paste the webhook link here.
+              {tr("Post new projects, client requests, approvals and finished work to a Slack channel. In Slack: {path}, pick a channel, then paste the webhook link here.")
+                .split("{path}")
+                .map((part, i) => (i ? [<b key={i}>Apps → Incoming Webhooks → Add to Slack</b>, part] : part))}
             </p>
             <form
               className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!/^https:\/\/hooks\.slack\.com\/services\//.test(slackUrl.trim())) return setSlackMsg("That isn't a Slack webhook link (it starts with https://hooks.slack.com/services/).");
+                if (!/^https:\/\/hooks\.slack\.com\/services\//.test(slackUrl.trim())) return setSlackMsg(tr("That isn't a Slack webhook link (it starts with {url}).", { url: "https://hooks.slack.com/services/" }));
                 saveSlack(slackUrl.trim());
               }}
             >
               <input value={slackUrl} onChange={(e) => setSlackUrl(e.target.value)} placeholder="https://hooks.slack.com/services/…" className={inputCls} aria-label={tr("Slack webhook link")} />
               <Button type="submit" variant="outline">
-                {slack ? "Replace" : "Connect"}
+                {slack ? tr("Replace") : tr("Connect")}
               </Button>
               {slack && (
-                <Button type="button" variant="ghost" onClick={() => confirm("Disconnect Slack?") && saveSlack("")}>
+                <Button type="button" variant="ghost" onClick={() => confirm(tr("Disconnect Slack?")) && saveSlack("")}>
                   {tr("Disconnect")}
                 </Button>
               )}
@@ -95,7 +97,9 @@ export default function IntegrationsPage() {
         <Panel title={tr("API keys")}>
           <div className="space-y-4 p-5">
             <p className="text-sm text-muted">
-              Let other tools (Zapier, Make, your website forms, scripts) read projects and create tasks. A key can see and add tasks in <b>every</b> project, so give it only to tools you trust, and revoke it when you stop using them.
+              {tr("Let other tools (Zapier, Make, your website forms, scripts) read projects and create tasks. A key can see and add tasks in {every} project, so give it only to tools you trust, and revoke it when you stop using them.")
+                .split("{every}")
+                .map((part, i) => (i ? [<b key={i}>{tr("every")}</b>, part] : part))}
             </p>
             <form
               className="flex gap-2"
@@ -127,13 +131,13 @@ export default function IntegrationsPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{k.name}</span>
                     <span className="block text-xs text-muted">
-                      <span className="font-mono">{k.prefix}…</span> · created {timeAgo(k.at)} by {userById(k.createdBy)?.name.split(" ")[0] ?? "someone"} · {k.lastUsedAt ? `last used ${timeAgo(k.lastUsedAt)}` : "never used"}
+                      <span className="font-mono">{k.prefix}…</span> · {tr("created {when} by {name}", { when: timeAgo(k.at), name: userById(k.createdBy)?.name.split(" ")[0] ?? tr("someone") })} · {k.lastUsedAt ? tr("last used {when}", { when: timeAgo(k.lastUsedAt) }) : tr("never used")}
                     </span>
                   </span>
                   {k.revoked ? (
                     <span className="text-xs font-semibold text-muted">{tr("Revoked")}</span>
                   ) : (
-                    <Button variant="ghost" size="sm" onClick={() => confirm(`Revoke “${k.name}”? Tools using it stop working immediately.`) && s.revokeApiKey(k.id)}>
+                    <Button variant="ghost" size="sm" onClick={() => confirm(tr("Revoke “{name}”? Tools using it stop working immediately.", { name: k.name })) && s.revokeApiKey(k.id)}>
                       {tr("Revoke")}
                     </Button>
                   )}

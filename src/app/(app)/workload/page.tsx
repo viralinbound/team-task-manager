@@ -99,7 +99,7 @@ export default function WorkloadPage() {
       </div>
 
       {person && (
-        <Panel title={`${person.u.name}: open tasks`} className="mt-6" action={<button onClick={() => setOpenPerson(null)} className="text-xs font-semibold text-brand hover:underline">{tr("Close")}</button>}>
+        <Panel title={tr("{name}: open tasks", { name: person.u.name })} className="mt-6" action={<button onClick={() => setOpenPerson(null)} className="text-xs font-semibold text-brand hover:underline">{tr("Close")}</button>}>
           <ul className="divide-y divide-line">
             {[...person.mine]
               .sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9"))

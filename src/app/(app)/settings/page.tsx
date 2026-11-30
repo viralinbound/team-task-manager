@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Avatar, Button, Field, Icon, inputCls, PageHeader, Panel } from "@/components/ui";
-import { tr, useLang } from "@/lib/i18n";
+import { LANGS, tr, useLang } from "@/lib/i18n";
 
 const NOTIFS = [
   ["assigned", "A task is assigned to me"],
@@ -57,7 +57,7 @@ export default function SettingsPage() {
                   const f = e.target.files?.[0];
                   e.target.value = "";
                   if (!f) return;
-                  if (f.size > 3 * 1024 * 1024) return setPhotoError("Photo must be under 3 MB.");
+                  if (f.size > 3 * 1024 * 1024) return setPhotoError(tr("Photo must be under 3 MB."));
                   setPhotoBusy(true);
                   setPhotoError(null);
                   try {
@@ -109,8 +109,8 @@ export default function SettingsPage() {
                 <label key={key} className="flex cursor-pointer items-start gap-3 px-5 py-4">
                   <input type="checkbox" checked={s.me[key] !== false} onChange={(e) => s.updateMe({ [key]: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[var(--color-brand)]" />
                   <span>
-                    <span className="block text-sm font-semibold">{label}</span>
-                    <span className="block text-xs text-muted">{hint}</span>
+                    <span className="block text-sm font-semibold">{tr(label)}</span>
+                    <span className="block text-xs text-muted">{tr(hint)}</span>
                   </span>
                 </label>
               ))}
@@ -133,7 +133,7 @@ export default function SettingsPage() {
               <tbody className="divide-y divide-line">
                 {NOTIFS.map(([k, l]) => (
                   <tr key={k}>
-                    <td className="px-5 py-3">{l}</td>
+                    <td className="px-5 py-3">{tr(l)}</td>
                     {(["app", "email"] as const).map((ch) => (
                       <td key={ch} className="px-3 py-3 text-center">
                         <input
@@ -141,7 +141,7 @@ export default function SettingsPage() {
                           checked={prefs[k][ch]}
                           onChange={(e) => setPrefs((p) => ({ ...p, [k]: { ...p[k], [ch]: e.target.checked } }))}
                           className="h-4 w-4 accent-[var(--color-brand)]"
-                          aria-label={`${l} by ${ch}`}
+                          aria-label={tr(ch === "app" ? "{what}, in app" : "{what}, by email", { what: tr(l) })}
                         />
                       </td>
                     ))}
@@ -192,7 +192,18 @@ function CalendarAndWhatsApp() {
     <>
       <Panel title={tr("Calendar feed")}>
         <div className="space-y-3 p-5">
-          <p className="text-sm text-muted">See your tasks and subtasks on their due dates in Google Calendar, Outlook or Apple Calendar. In Google Calendar: <b>Other calendars → + → From URL</b>, then paste the link. Calendars refresh it every few hours.</p>
+          <p className="text-sm text-muted">
+            {(() => {
+              const [before, after] = tr("See your tasks and subtasks on their due dates in Google Calendar, Outlook or Apple Calendar. In Google Calendar: {steps}, then paste the link. Calendars refresh it every few hours.").split("{steps}");
+              return (
+                <>
+                  {before}
+                  <b>{tr("Other calendars → + → From URL")}</b>
+                  {after}
+                </>
+              );
+            })()}
+          </p>
           {!s.myPrivate ? (
             <Button variant="outline" onClick={() => s.setPrivate({})}>
               <Icon name="calendar" size={16} /> {tr("Create my calendar link")}
@@ -211,12 +222,12 @@ function CalendarAndWhatsApp() {
                     } catch {}
                   }}
                 >
-                  {copied ? "Copied" : "Copy"}
+                  {copied ? tr("Copied") : tr("Copy")}
                 </Button>
               </div>
               <p className="text-xs text-muted">
-                Keep this link private: anyone with it can see your task titles.{" "}
-                <button onClick={() => confirm("Make a new link? The old one stops working and you'll need to add the new one to your calendar.") && s.resetCalendarLink()} className="font-semibold text-brand hover:underline">
+                {tr("Keep this link private: anyone with it can see your task titles.")}{" "}
+                <button onClick={() => confirm(tr("Make a new link? The old one stops working and you'll need to add the new one to your calendar.")) && s.resetCalendarLink()} className="font-semibold text-brand hover:underline">
                   {tr("Make a new link")}
                 </button>
               </p>
@@ -232,14 +243,14 @@ function CalendarAndWhatsApp() {
             e.preventDefault();
             const clean = phone.replace(/[\s-]/g, "");
             if (clean && !/^\+[1-9]\d{7,14}$/.test(clean)) {
-              setPhoneError("Use the full number with country code, e.g. +91 98100 11223");
+              setPhoneError(tr("Use the full number with country code, e.g. +91 98100 11223"));
               return;
             }
             setPhoneError("");
             s.setPrivate({ phone: clean || undefined, whatsappAlerts: !!clean && (s.myPrivate?.whatsappAlerts ?? true) });
           }}
         >
-          <p className="text-sm text-muted">Get the same instant alerts as email (new task, mention, approval, client request) on WhatsApp. Your number is only visible to you.</p>
+          <p className="text-sm text-muted">{tr("Get the same instant alerts as email (new task, mention, approval, client request) on WhatsApp. Your number is only visible to you.")}</p>
           <div className="flex gap-2">
             <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98100 11223" inputMode="tel" className={inputCls} aria-label={tr("WhatsApp number")} />
             <Button type="submit" variant="outline">
@@ -250,7 +261,7 @@ function CalendarAndWhatsApp() {
           {s.myPrivate?.phone && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={s.myPrivate.whatsappAlerts} onChange={(e) => s.setPrivate({ whatsappAlerts: e.target.checked })} className="h-4 w-4 accent-[var(--color-brand)]" />
-              Send me WhatsApp alerts at {s.myPrivate.phone}
+              {tr("Send me WhatsApp alerts at {phone}", { phone: s.myPrivate.phone })}
             </label>
           )}
           <p className="text-[11px] text-faint">{tr("Alerts start once your admin connects the WhatsApp Business account.")}</p>
@@ -260,28 +271,24 @@ function CalendarAndWhatsApp() {
   );
 }
 
-/** Interface language: English or Hindi (saved on this device). */
+/** Interface language (saved on this device). */
 function LanguagePanel() {
   const { lang, setLang } = useLang();
   return (
     <Panel title={tr("Language")}>
       <div className="space-y-3 p-5">
         <p className="text-sm text-muted">{tr("Choose the language for menus and buttons. Task names and comments stay as people wrote them.")}</p>
-        <div className="inline-flex rounded-lg border border-line bg-surface p-0.5" role="radiogroup" aria-label="Language / भाषा">
-          {(
-            [
-              ["en", "English"],
-              ["hi", "हिन्दी"],
-            ] as const
-          ).map(([code, name]) => (
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5" role="radiogroup" aria-label={tr("Language")}>
+          {LANGS.map((l) => (
             <button
-              key={code}
+              key={l.code}
               role="radio"
-              aria-checked={lang === code}
-              onClick={() => setLang(code)}
-              className={`h-9 rounded-md px-4 text-sm font-semibold ${lang === code ? "bg-ink text-white" : "text-ink-soft hover:bg-sunken"}`}
+              aria-checked={lang === l.code}
+              onClick={() => setLang(l.code)}
+              className={`flex flex-col items-start rounded-lg border px-3 py-2 text-left ${lang === l.code ? "border-ink bg-ink text-white" : "border-line text-ink-soft hover:border-line-strong hover:bg-sunken"}`}
             >
-              {name}
+              <span className="text-sm font-semibold">{l.name}</span>
+              <span className={`text-[11px] ${lang === l.code ? "text-white/70" : "text-faint"}`}>{l.english}</span>
             </button>
           ))}
         </div>

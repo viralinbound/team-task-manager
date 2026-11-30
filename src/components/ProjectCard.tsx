@@ -34,7 +34,7 @@ export function ProjectCard({ board }: { board: Board }) {
             <img src={client.image} alt="" className="h-4 w-4 rounded object-cover" />
           )}
           {client?.name ?? tr("Internal project")}
-          {board.status && board.status !== "active" && <span className="rounded bg-sunken px-1.5 py-px text-[10px] font-semibold capitalize">{board.status.replace("-", " ")}</span>}
+          {board.status && board.status !== "active" && <span className="rounded bg-sunken px-1.5 py-px text-[10px] font-semibold capitalize">{board.status === "on-hold" ? tr("On hold") : tr("Completed")}</span>}
         </p>
         <div className="mt-4 flex items-center justify-between text-xs">
           <span className="text-muted">
@@ -54,7 +54,7 @@ export function ProjectCard({ board }: { board: Board }) {
       <button
         onClick={() => s.toggleStar(board.id)}
         className={cn("absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-surface/90 shadow-sm transition-opacity", board.starred ? "text-high" : "text-muted opacity-0 group-hover:opacity-100 hover:text-high")}
-        aria-label={board.starred ? "Unstar" : "Star"}
+        aria-label={board.starred ? tr("Unstar") : tr("Star")}
       >
         <Icon name="star" size={16} fill={board.starred} />
       </button>
@@ -69,7 +69,7 @@ export function AddProjectTile({ onClick, label = "New project" }: { onClick: ()
       <span className="grid h-11 w-11 place-items-center rounded-full bg-surface shadow-sm">
         <Icon name="plus" size={20} />
       </span>
-      <span className="text-sm font-semibold">{label}</span>
+      <span className="text-sm font-semibold">{tr(label)}</span>
     </button>
   );
 }

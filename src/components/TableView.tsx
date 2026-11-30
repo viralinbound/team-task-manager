@@ -106,7 +106,7 @@ export function TableView({ cards, onOpen, canEdit, showProject, boardId }: { ca
                       )}
                       {c.repeat && (
                         <span className="inline-flex items-center gap-0.5 capitalize">
-                          <Icon name="repeat" size={11} /> {c.repeat}
+                          <Icon name="repeat" size={11} /> {c.repeat === "daily" ? tr("Daily") : c.repeat === "weekly" ? tr("Weekly") : tr("Monthly")}
                         </span>
                       )}
                       {!c.clientVisible && <Icon name="lock" size={11} />}
@@ -119,7 +119,7 @@ export function TableView({ cards, onOpen, canEdit, showProject, boardId }: { ca
                       value={c.listId}
                       onChange={(e) => s.updateCard(c.id, { listId: e.target.value, order: -1 }, `moved this to ${listById(e.target.value)?.name}`)}
                       className="h-8 max-w-[9.5rem] rounded-lg border border-line bg-surface px-2 text-xs"
-                      aria-label={`Status of ${c.title}`}
+                      aria-label={tr("Status of {title}", { title: c.title })}
                     >
                       {lists.map((l) => (
                         <option key={l.id} value={l.id}>
@@ -141,7 +141,7 @@ export function TableView({ cards, onOpen, canEdit, showProject, boardId }: { ca
                       value={c.due ?? ""}
                       onChange={(e) => s.updateCard(c.id, { due: e.target.value || undefined }, "changed the due date")}
                       className="h-8 rounded-lg border border-line bg-surface px-2 text-xs"
-                      aria-label={`Due date of ${c.title}`}
+                      aria-label={tr("Due date of {title}", { title: c.title })}
                     />
                   ) : (
                     <DueChip due={c.due} done={done} compact />

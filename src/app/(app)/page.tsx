@@ -79,7 +79,7 @@ export default function Home() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.image} alt="" className="h-7 w-7 rounded-md object-cover" />
               )}
-              <h2 className="text-sm font-semibold text-ink-soft">{c ? c.name : "Internal"}</h2>
+              <h2 className="text-sm font-semibold text-ink-soft">{c ? c.name : tr("Internal")}</h2>
               {c && <span className="text-xs text-faint">{c.industry}</span>}
               <span className="ml-auto flex items-center gap-3">
                 {canCreate && (
@@ -89,7 +89,7 @@ export default function Home() {
                 )}
                 {c && s.me.role === "admin" && (
                   <Link href={`/clients/${c.id}`} className="text-xs font-semibold text-brand hover:underline">
-                    Client page →
+                    {tr("Client page →")}
                   </Link>
                 )}
               </span>

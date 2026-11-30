@@ -113,7 +113,7 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
               const u = new URL(link.trim());
               if (!/^https?:$/.test(u.protocol)) throw new Error();
             } catch {
-              setLinkError("Paste a full link starting with https://");
+              setLinkError(tr("Paste a full link starting with {prefix}", { prefix: "https://" }));
               return;
             }
             s.addLink(card.id, link);
@@ -141,12 +141,12 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
         <ul className="grid gap-2 sm:grid-cols-2">
           {card.attachments.map((a) => (
             <li key={a.id} className="group flex items-center gap-3 rounded-lg border border-line px-3 py-2.5 hover:border-line-strong">
-              <button type="button" onClick={() => open(a)} className="flex min-w-0 flex-1 items-center gap-3 text-left" title={`Open ${a.name}`}>
+              <button type="button" onClick={() => open(a)} className="flex min-w-0 flex-1 items-center gap-3 text-left" title={tr("Open {name}", { name: a.name })}>
                 <Thumb a={a} />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{a.name}</span>
                   <span className="text-xs text-faint">
-                    {a.link ? `Link · ${a.size}` : `${a.name.split(".").pop()?.toUpperCase()} · ${a.size}`}
+                    {a.link ? `${tr("Link")} · ${a.size}` : `${a.name.split(".").pop()?.toUpperCase()} · ${a.size}`}
                   </span>
                 </span>
               </button>
@@ -157,15 +157,15 @@ export function Attachments({ card, canEdit }: { card: Card; canEdit: boolean })
                   className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-semibold text-ink-soft hover:border-brand hover:text-brand"
                   title={tr("Open full size and pin feedback on the image")}
                 >
-                  Review{openPins(a) > 0 && <span className="rounded-full bg-brand px-1.5 text-[10px] text-white">{openPins(a)}</span>}
+                  {tr("Review")}{openPins(a) > 0 && <span className="rounded-full bg-brand px-1.5 text-[10px] text-white">{openPins(a)}</span>}
                 </button>
               )}
               {canEdit && (
                 <button
                   type="button"
-                  onClick={() => confirm(`Remove ${a.name}?`) && s.removeAttachment(card.id, a.id)}
+                  onClick={() => confirm(tr("Remove {name}?", { name: a.name })) && s.removeAttachment(card.id, a.id)}
                   className="rounded p-1 text-faint opacity-0 group-hover:opacity-100 hover:bg-sunken hover:text-urgent focus:opacity-100"
-                  aria-label={`Remove ${a.name}`}
+                  aria-label={tr("Remove {name}", { name: a.name })}
                 >
                   <Icon name="x" size={15} />
                 </button>

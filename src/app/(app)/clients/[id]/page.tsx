@@ -7,6 +7,7 @@ import { useHelpers, useStore } from "@/lib/store";
 import { cn, dueState, shortDate, timeAgo } from "@/lib/format";
 import { Avatar, Button, Empty, Field, Icon, inputCls, Panel, PriorityPill, Progress } from "@/components/ui";
 import { useNewProject } from "@/components/NewProject";
+import { ClientEdit } from "@/components/ClientEdit";
 import { loc, tr } from "@/lib/i18n";
 
 export default function ClientDetail() {
@@ -18,6 +19,7 @@ export default function ClientDetail() {
   const [email, setEmail] = useState("");
   const [nm, setNm] = useState("");
   const newProject = useNewProject();
+  const [editing, setEditing] = useState(false);
 
   if (!c) return <Empty title={tr("Client not found")} />;
   const boards = s.boards.filter((b) => b.clientId === c.id);
@@ -44,9 +46,14 @@ export default function ClientDetail() {
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-3xl font-semibold">{c.name}</h1>
           <p className="text-sm text-muted">
-            {c.industry} · <span className="capitalize">{c.status}</span>
+            {c.industry} · <span className="capitalize">{tr(c.status === "paused" ? "Paused" : c.status === "completed" ? "Completed" : "Active")}</span>
           </p>
         </div>
+        {s.me.role === "admin" && (
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            <Icon name="edit" size={16} /> {tr("Edit")}
+          </Button>
+        )}
         <Link href={`/clients/${c.id}/report`}>
           <Button variant="outline">
             <Icon name="chart" size={16} /> {tr("Weekly report")}
@@ -63,7 +70,7 @@ export default function ClientDetail() {
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <Panel
-            title={`Projects (${boards.length})`}
+            title={tr("Projects ({n})", { n: boards.length })}
             action={
               <button onClick={() => newProject({ clientId: c.id })} className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
                 <Icon name="plus" size={14} /> {tr("Add project")}
@@ -83,7 +90,7 @@ export default function ClientDetail() {
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{b.name}</span>
                         <span className="text-xs text-muted">
-                          {d}/{bc.length} done{od > 0 && <span className="font-semibold text-urgent"> · {od} overdue</span>}
+                          {tr("{done}/{total} done", { done: d, total: bc.length })}{od > 0 && <span className="font-semibold text-urgent"> · {tr("{n} overdue", { n: od })}</span>}
                         </span>
                       </span>
                       <Progress value={bc.length ? d / bc.length : 0} className="w-28" />
@@ -93,7 +100,7 @@ export default function ClientDetail() {
               })}
               {boards.length === 0 && (
                 <li className="px-5 py-8 text-center">
-                  <p className="text-sm text-muted">No projects for {c.name} yet.</p>
+                  <p className="text-sm text-muted">{tr("No projects for {name} yet.", { name: c.name })}</p>
                   <Button size="sm" className="mt-3" onClick={() => newProject({ clientId: c.id })}>
                     <Icon name="plus" size={14} /> {tr("Create the first project")}
                   </Button>
@@ -102,13 +109,13 @@ export default function ClientDetail() {
             </ul>
           </Panel>
 
-          <Panel title={`Waiting for client approval (${approvals.length})`}>
+          <Panel title={tr("Waiting for client approval ({n})", { n: approvals.length })}>
             <ul className="divide-y divide-line">
               {approvals.map((k) => (
                 <li key={k.id}>
                   <Link href={`/boards/${k.boardId}?card=${k.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas/50">
                     <span className="flex-1 text-sm font-medium">{k.title}</span>
-                    <span className="text-xs text-muted">sent {timeAgo(k.history[0]?.at ?? k.createdAt)}</span>
+                    <span className="text-xs text-muted">{tr("sent {when}", { when: timeAgo(k.history[0]?.at ?? k.createdAt) })}</span>
                   </Link>
                 </li>
               ))}
@@ -116,7 +123,7 @@ export default function ClientDetail() {
             </ul>
           </Panel>
 
-          <Panel title={`Requests (${requests.length})`}>
+          <Panel title={tr("Requests ({n})", { n: requests.length })}>
             <ul className="divide-y divide-line">
               {requests.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
@@ -124,11 +131,23 @@ export default function ClientDetail() {
                     <span className="block text-sm font-medium">{r.title}</span>
                     <span className="text-xs text-muted">
                       {userById(r.by)?.name} · {timeAgo(r.at)}
-                      {r.wantedBy && ` · wanted by ${shortDate(r.wantedBy)}`}
+                      {r.wantedBy && ` · ${tr("wanted by {date}", { date: shortDate(r.wantedBy) })}`}
                     </span>
                   </span>
                   <PriorityPill p={r.priority} compact />
-                  <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize", r.status === "new" ? "bg-high-soft text-high" : r.status === "accepted" ? "bg-ok-soft text-ok" : "bg-sunken text-muted")}>{r.status}</span>
+                  <select
+                    value={r.status}
+                    onChange={(e) => s.setRequestStatus(r.id, e.target.value as typeof r.status)}
+                    aria-label={tr("Request status")}
+                    className={cn("h-7 rounded-full border-0 px-2 text-[11px] font-semibold", r.status === "new" ? "bg-high-soft text-high" : r.status === "accepted" ? "bg-ok-soft text-ok" : "bg-sunken text-muted")}
+                  >
+                    <option value="new">{tr("New")}</option>
+                    <option value="accepted">{tr("Accepted")}</option>
+                    <option value="declined">{tr("Declined")}</option>
+                  </select>
+                  <button onClick={() => confirm(tr("Delete this request? The task it created stays.")) && s.deleteRequest(r.id)} className="rounded p-1 text-faint hover:text-urgent" aria-label={tr("Delete request")}>
+                    <Icon name="trash" size={14} />
+                  </button>
                 </li>
               ))}
               {requests.length === 0 && <li className="px-5 py-6 text-sm text-muted">{tr("No requests from this client yet.")}</li>}
@@ -146,7 +165,7 @@ export default function ClientDetail() {
                 ["Phone", c.phone],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4">
-                  <dt className="text-muted">{k}</dt>
+                  <dt className="text-muted">{tr(k)}</dt>
                   <dd className="truncate text-right font-medium">{v || "–"}</dd>
                 </div>
               ))}
@@ -165,7 +184,7 @@ export default function ClientDetail() {
                   <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold text-ok">{tr("Active")}</span>
                 </li>
               ))}
-              {contacts.length === 0 && <li className="text-sm text-muted">Nobody from {c.name} can log in yet.</li>}
+              {contacts.length === 0 && <li className="text-sm text-muted">{tr("Nobody from {name} can log in yet.", { name: c.name })}</li>}
             </ul>
             {inviting && (
               <form
@@ -213,6 +232,7 @@ export default function ClientDetail() {
           </Panel>
         </div>
       </div>
+      {editing && <ClientEdit client={c} onClose={() => setEditing(false)} />}
     </div>
   );
 }
@@ -262,16 +282,16 @@ function ClientBudgetPanel({ clientId }: { clientId: string }) {
             <div className="flex justify-between">
               <span className="text-muted">{tr("Logged, all time")}</span>
               <span className="font-semibold">
-                {usedH.toFixed(1)} h{b?.budgetHours ? ` of ${b.budgetHours} h` : ""} {money(usedH) && <span className="font-normal text-muted">· {money(usedH)}</span>}
+                {b?.budgetHours ? tr("{used} h of {budget} h", { used: usedH.toFixed(1), budget: b.budgetHours }) : tr("{n} h", { n: usedH.toFixed(1) })} {money(usedH) && <span className="font-normal text-muted">· {money(usedH)}</span>}
               </span>
             </div>
             {b?.budgetHours ? <Progress value={Math.min(1, pct)} /> : null}
-            {pct > 1 && <p className="text-xs font-semibold text-urgent">Over budget by {(usedH - (b?.budgetHours ?? 0)).toFixed(1)} h</p>}
-            {pct > 0.8 && pct <= 1 && <p className="text-xs font-semibold text-high">{Math.round(pct * 100)}% of the budget used</p>}
+            {pct > 1 && <p className="text-xs font-semibold text-urgent">{tr("Over budget by {n} h", { n: (usedH - (b?.budgetHours ?? 0)).toFixed(1) })}</p>}
+            {pct > 0.8 && pct <= 1 && <p className="text-xs font-semibold text-high">{tr("{pct}% of the budget used", { pct: Math.round(pct * 100) })}</p>}
             <div className="flex justify-between">
               <span className="text-muted">{tr("This month")}</span>
               <span className="font-semibold">
-                {monthH.toFixed(1)} h {money(monthH) && <span className="font-normal text-muted">· {money(monthH)}</span>}
+                {tr("{n} h", { n: monthH.toFixed(1) })} {money(monthH) && <span className="font-normal text-muted">· {money(monthH)}</span>}
               </span>
             </div>
             {!b?.budgetHours && !b?.hourlyRate && <p className="text-xs text-faint">{tr("Set a budget and rate to track cost. Clients never see this.")}</p>}

@@ -6,7 +6,12 @@ import { TEMPLATES, type ProjectTemplate, type TemplateCard } from "./templates"
 import type { TrelloImport } from "./trello";
 import { LIVE, supabase } from "./supabase/client";
 import { attachmentUrl, clientReview, fileSize, loadAll, pushChanges, removeAttachment as deleteFile, saveInvite, uploadAttachment, uploadAvatar } from "./live";
+import { applyChange, type Change } from "./realtime";
+import { tr } from "./i18n";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import type {
+  Invite,
+  Permission,
   Activity,
   Attachment,
   Board,
@@ -61,7 +66,14 @@ interface Data {
   projectBudgets: ProjectBudget[];
   apiKeys: ApiKey[];
   myPrivate: MyPrivate | null;
+  invites: Invite[];
   currentUserId: string;
+}
+
+/** Where someone is in the app right now (live "who's online"). */
+export interface Presence {
+  path: string;
+  cardId?: string;
 }
 
 const KEY = "workboard-demo-v3";
@@ -73,7 +85,7 @@ const uid = (_prefix: string) =>
     ? crypto.randomUUID()
     : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (ch) => (+ch ^ (Math.random() * 16) >> (+ch / 4)).toString(16));
 
-const EMPTY: Data = { users: [], teams: [], clients: [], boards: [], lists: [], cards: [], labels: [], requests: [], notifications: [], activity: [], templates: [], timeEntries: [], pins: [], messages: [], docs: [], clientBudgets: [], projectBudgets: [], apiKeys: [], myPrivate: null, currentUserId: "" };
+const EMPTY: Data = { users: [], teams: [], clients: [], boards: [], lists: [], cards: [], labels: [], requests: [], notifications: [], activity: [], templates: [], timeEntries: [], pins: [], messages: [], docs: [], clientBudgets: [], projectBudgets: [], apiKeys: [], myPrivate: null, invites: [], currentUserId: "" };
 const NOBODY: User = { id: "", name: "", email: "", role: "viewer", title: "", teamIds: [], color: "#1f6f5c" };
 
 const DAY_MS = 86_400_000;
@@ -224,6 +236,7 @@ const initial = (): Data => (LIVE ? EMPTY : {
   projectBudgets: [],
   apiKeys: [],
   myPrivate: null,
+  invites: [],
   currentUserId: "u-admin",
 });
 
@@ -292,22 +305,89 @@ function useStoreValue() {
     setHydrated(true);
   }, [reload]);
 
-  // live: other people's changes arrive here
+  // live: other people's changes arrive here and are applied one by one (see realtime.ts).
+  // Clients' screens just reload: a task being hidden from them sends them no event to apply.
+  const myRole = data.users.find((x) => x.id === data.currentUserId)?.role;
+  const incoming = useRef<Change[]>([]);
+  const flushIncoming = useCallback(() => {
+    if (pending.current > 0 || !incoming.current.length) return; // our own writes first; flushed when they land
+    const batch = incoming.current;
+    incoming.current = [];
+    setDataRaw((prev) => {
+      let n: Data | null = prev;
+      for (const ch of batch) n = n && applyChange(n, ch);
+      if (!n) {
+        setTimeout(reload, 0);
+        return prev;
+      }
+      if (synced.current && synced.current !== prev) {
+        let s: Data | null = synced.current;
+        for (const ch of batch) s = s && applyChange(s, ch);
+        synced.current = s ?? synced.current;
+      } else synced.current = n;
+      return n;
+    });
+  }, [reload]);
+  const flushRef = useRef(flushIncoming);
+  flushRef.current = flushIncoming;
+
   useEffect(() => {
-    if (!LIVE || !hydrated || !data.currentUserId) return;
+    if (!LIVE || !hydrated || !data.currentUserId || !myRole) return;
+    const staff = myRole === "admin" || myRole === "member";
     let t: ReturnType<typeof setTimeout> | undefined;
     const ch = supabase()
       .channel("workboard")
-      .on("postgres_changes", { event: "*", schema: "public" }, () => {
+      .on("postgres_changes", { event: "*", schema: "public" }, (p) => {
         clearTimeout(t);
-        t = setTimeout(reload, 400);
+        if (!staff) {
+          t = setTimeout(reload, 400);
+          return;
+        }
+        incoming.current.push({ table: p.table, eventType: p.eventType as Change["eventType"], new: (p.new ?? {}) as Change["new"], old: (p.old ?? {}) as Change["old"] });
+        t = setTimeout(() => flushRef.current(), 120);
       })
       .subscribe();
+    // back on the tab after a while: catch up on anything missed while the connection slept
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 60_000) reload();
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       clearTimeout(t);
+      document.removeEventListener("visibilitychange", onVis);
       supabase().removeChannel(ch);
     };
-  }, [hydrated, data.currentUserId, reload]);
+  }, [hydrated, data.currentUserId, myRole, reload]);
+
+  // live: who's online and where (team only; clients don't join)
+  const [online, setOnline] = useState<Record<string, Presence>>({});
+  const presenceCh = useRef<RealtimeChannel | null>(null);
+  const myPresence = useRef<Presence>({ path: "/" });
+  useEffect(() => {
+    if (!LIVE || !hydrated || !data.currentUserId || (myRole !== "admin" && myRole !== "member")) return;
+    const ch = supabase().channel("presence:workboard", { config: { presence: { key: data.currentUserId } } });
+    ch.on("presence", { event: "sync" }, () => {
+      const state = ch.presenceState<Presence>();
+      const next: Record<string, Presence> = {};
+      for (const [id, metas] of Object.entries(state)) if (metas.length) next[id] = { path: metas[metas.length - 1].path, cardId: metas[metas.length - 1].cardId };
+      setOnline(next);
+    }).subscribe((status) => {
+      if (status === "SUBSCRIBED") ch.track(myPresence.current);
+    });
+    presenceCh.current = ch;
+    return () => {
+      presenceCh.current = null;
+      supabase().removeChannel(ch);
+      setOnline({});
+    };
+  }, [hydrated, data.currentUserId, myRole]);
+  const setPresence = useCallback((p: Presence) => {
+    if (p.path === myPresence.current.path && p.cardId === myPresence.current.cardId) return;
+    myPresence.current = p;
+    presenceCh.current?.track(p);
+  }, []);
 
   // save: demo keeps a local copy; live writes the rows that changed
   useEffect(() => {
@@ -328,12 +408,13 @@ function useStoreValue() {
     queue.current = queue.current
       .then(() => pushChanges(before, data, role))
       .catch((e) => {
-        setNotice({ tone: "error", text: `Couldn't save: ${e instanceof Error ? e.message : e}` });
+        setNotice({ tone: "error", text: tr("Couldn't save: {error}", { error: e instanceof Error ? e.message : String(e) }) });
         wantReload.current = true;
       })
       .finally(() => {
         pending.current--;
         if (pending.current === 0 && wantReload.current) reload();
+        else if (pending.current === 0) flushRef.current();
       });
   }, [data, hydrated, reload]);
 
@@ -342,7 +423,7 @@ function useStoreValue() {
     pending.current++;
     queue.current = queue.current
       .then(fn)
-      .catch((e) => setNotice({ tone: "error", text: `Couldn't save: ${e instanceof Error ? e.message : e}` }))
+      .catch((e) => setNotice({ tone: "error", text: tr("Couldn't save: {error}", { error: e instanceof Error ? e.message : String(e) }) }))
       .finally(() => {
         pending.current--;
         wantReload.current = true;
@@ -864,7 +945,7 @@ ${m.text}`.slice(0, 10000), internal: true, at: m.at || now() })),
       try {
         added = await uploadFiles(card.boardId, cardId, files);
       } catch (e) {
-        setNotice({ tone: "error", text: `Couldn't upload: ${e instanceof Error ? e.message : e}` });
+        setNotice({ tone: "error", text: tr("Couldn't upload: {error}", { error: e instanceof Error ? e.message : String(e) }) });
         return;
       }
       setData((d) => ({
@@ -915,14 +996,180 @@ ${m.text}`.slice(0, 10000), internal: true, at: m.at || now() })),
       // Live: save the invite; they get this role the first time they sign in with that email.
       enqueue(async () => {
         await saveInvite(u, data.currentUserId);
-        setNotice({ tone: "ok", text: `Invite saved for ${u.email}. Ask ${u.name.split(" ")[0]} to sign in at ${window.location.origin}/login with that email.` });
+        setNotice({ tone: "ok", text: tr("Invite saved for {email}. Ask {name} to sign in at {url} with that email.", { email: u.email, name: u.name.split(" ")[0], url: window.location.origin + "/login" }) });
       });
       setData((d) => ({ ...d, activity: log(d, `invited ${u.name}`) }));
     },
     addTeam: (name: string, color: string) => setData((d) => ({ ...d, teams: [...d.teams, { id: uid("t"), name, color }] })),
+
+    /* ---------------- full edit ---------------- */
+    editComment: (cardId: string, commentId: string, text: string) =>
+      setData((d) => ({
+        ...d,
+        cards: d.cards.map((c) => (c.id === cardId ? { ...c, comments: c.comments.map((m) => (m.id === commentId && m.userId === d.currentUserId ? { ...m, text: text.slice(0, 10000), editedAt: now() } : m)) } : c)),
+      })),
+    deleteComment: (cardId: string, commentId: string) =>
+      setData((d) => ({ ...d, cards: d.cards.map((c) => (c.id === cardId ? { ...c, comments: c.comments.filter((m) => m.id !== commentId) } : c)) })),
+
+    editMessage: (id: string, text: string) =>
+      setData((d) => (text.trim() ? { ...d, messages: d.messages.map((m) => (m.id === id && m.userId === d.currentUserId ? { ...m, text: text.trim().slice(0, 4000), editedAt: now() } : m)) } : d)),
+
+    updateTime: (id: string, patch: Partial<Pick<TimeEntry, "minutes" | "note" | "spentOn">>) =>
+      setData((d) => ({
+        ...d,
+        timeEntries: d.timeEntries.map((e) => (e.id === id ? { ...e, ...patch, minutes: Math.max(1, Math.min(Math.round(patch.minutes ?? e.minutes), 1440)), note: (patch.note ?? e.note).slice(0, 500) } : e)),
+      })),
+
+    /** Delete a task for good (its comments, files list and time go with it). */
+    deleteCard: (id: string) =>
+      setData((d) => {
+        const c = d.cards.find((x) => x.id === id);
+        if (!c) return d;
+        return {
+          ...d,
+          cards: d.cards.filter((x) => x.id !== id),
+          timeEntries: d.timeEntries.filter((e) => e.cardId !== id),
+          pins: d.pins.filter((p) => p.cardId !== id),
+          activity: log(d, `deleted “${c.title}”`, c.boardId),
+        };
+      }),
+    /** Copy a task (same column, details and subtasks; no comments, files or history). */
+    duplicateCard: (id: string) => {
+      const nid = uid("k");
+      setData((d) => {
+        const c = d.cards.find((x) => x.id === id);
+        if (!c) return d;
+        const copy: Card = {
+          ...c,
+          id: nid,
+          title: `${c.title} (copy)`.slice(0, 500),
+          order: c.order + 0.5,
+          comments: [],
+          attachments: c.attachments.filter((a) => a.link),
+          checklist: c.checklist.map((i) => ({ ...i, id: uid("x"), done: false })),
+          archived: false,
+          claimedBy: undefined,
+          assignedBy: d.currentUserId,
+          createdAt: now(),
+          history: [{ at: now(), userId: d.currentUserId, text: `copied from “${c.title}”` }],
+        };
+        return { ...d, cards: [...d.cards, copy], activity: log(d, `copied “${c.title}”`, c.boardId) };
+      });
+      return nid;
+    },
+
+    /** Columns: reorder, delete (its tasks move to the column next to it). */
+    moveList: (id: string, dir: -1 | 1) =>
+      setData((d) => {
+        const l = d.lists.find((x) => x.id === id);
+        if (!l) return d;
+        const same = d.lists.filter((x) => x.boardId === l.boardId);
+        const i = same.indexOf(l);
+        const j = i + dir;
+        if (j < 0 || j >= same.length) return d;
+        const other = same[j];
+        const lists = d.lists.map((x) => (x.id === l.id ? other : x.id === other.id ? l : x));
+        return { ...d, lists };
+      }),
+    deleteList: (id: string) =>
+      setData((d) => {
+        const l = d.lists.find((x) => x.id === id);
+        if (!l) return d;
+        const same = d.lists.filter((x) => x.boardId === l.boardId);
+        const target = same[same.indexOf(l) - 1] ?? same[same.indexOf(l) + 1];
+        const moving = d.cards.filter((c) => c.listId === id);
+        if (moving.length && !target) return d; // last column with tasks: nothing to move them to
+        const base = target ? Math.max(-1, ...d.cards.filter((c) => c.listId === target.id).map((c) => c.order)) + 1 : 0;
+        return {
+          ...d,
+          lists: d.lists.filter((x) => x.id !== id),
+          cards: d.cards.map((c) => (c.listId === id && target ? { ...c, listId: target.id, order: base + c.order } : c)),
+          activity: log(d, `deleted the column “${l.name}”`, l.boardId),
+        };
+      }),
+
+    /** Delete a whole project with its columns, tasks, chat and docs (admins). */
+    deleteBoard: (id: string) =>
+      setData((d) => {
+        const b = d.boards.find((x) => x.id === id);
+        if (!b) return d;
+        return {
+          ...d,
+          boards: d.boards.filter((x) => x.id !== id),
+          lists: d.lists.filter((x) => x.boardId !== id),
+          cards: d.cards.filter((x) => x.boardId !== id),
+          messages: d.messages.filter((x) => x.boardId !== id),
+          docs: d.docs.filter((x) => x.boardId !== id),
+          timeEntries: d.timeEntries.filter((x) => x.boardId !== id),
+          pins: d.pins.filter((x) => x.boardId !== id),
+          requests: d.requests.filter((x) => x.boardId !== id),
+          activity: log(d, `deleted project “${b.name}”`),
+        };
+      }),
+
+    updateClient: (id: string, patch: Partial<Omit<Client, "id">>) => setData((d) => ({ ...d, clients: d.clients.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
+    /** Delete a client company. Their projects stay (no longer linked); their portal logins lose access. */
+    deleteClient: (id: string) =>
+      setData((d) => {
+        const c = d.clients.find((x) => x.id === id);
+        if (!c) return d;
+        return {
+          ...d,
+          clients: d.clients.filter((x) => x.id !== id),
+          boards: d.boards.map((b) => (b.clientId === id ? { ...b, clientId: undefined } : b)),
+          requests: d.requests.filter((r) => r.clientId !== id),
+          clientBudgets: d.clientBudgets.filter((b) => b.id !== id),
+          activity: log(d, `deleted client “${c.name}”`),
+        };
+      }),
+
+    updateTeam: (id: string, patch: Partial<Omit<Team, "id">>) => setData((d) => ({ ...d, teams: d.teams.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+    deleteTeam: (id: string) =>
+      setData((d) => ({
+        ...d,
+        teams: d.teams.filter((t) => t.id !== id),
+        users: d.users.map((u) => (u.teamIds.includes(id) ? { ...u, teamIds: u.teamIds.filter((t) => t !== id) } : u)),
+        cards: d.cards.map((c) => (c.teamId === id ? { ...c, teamId: undefined } : c)),
+      })),
+
+    addLabel: (labelName: string, color: string) => setData((d) => ({ ...d, labels: [...d.labels, { id: uid("lb"), name: labelName.trim().slice(0, 40), color }] })),
+    updateLabel: (id: string, patch: Partial<Omit<Label, "id">>) => setData((d) => ({ ...d, labels: d.labels.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
+    deleteLabel: (id: string) =>
+      setData((d) => ({
+        ...d,
+        labels: d.labels.filter((l) => l.id !== id),
+        cards: d.cards.map((c) => (c.labels.includes(id) ? { ...c, labels: c.labels.filter((x) => x !== id) } : c)),
+      })),
+
+    /** Admin: change someone's name, title, role, teams, company or permissions. */
+    updateUser: (id: string, patch: Partial<Pick<User, "name" | "title" | "role" | "teamIds" | "clientId" | "permissions">>) =>
+      setData((d) => {
+        const u = d.users.find((x) => x.id === id);
+        if (!u || (id === d.currentUserId && patch.role && patch.role !== u.role)) return d; // can't change your own role
+        return { ...d, users: d.users.map((x) => (x.id === id ? { ...x, ...patch } : x)), activity: patch.role && patch.role !== u.role ? log(d, `changed ${u.name}'s role to ${patch.role}`) : d.activity };
+      }),
+    cancelInvite: (email: string) => setData((d) => ({ ...d, invites: d.invites.filter((i) => i.email !== email) })),
+
+    deleteNotification: (id: string) => setData((d) => ({ ...d, notifications: d.notifications.filter((n) => n.id !== id) })),
+    clearReadNotifications: () => setData((d) => ({ ...d, notifications: d.notifications.filter((n) => n.userId !== d.currentUserId || !n.read) })),
+
+    setRequestStatus: (id: string, status: ClientRequest["status"]) => setData((d) => ({ ...d, requests: d.requests.map((r) => (r.id === id ? { ...r, status } : r)) })),
+    deleteRequest: (id: string) => setData((d) => ({ ...d, requests: d.requests.filter((r) => r.id !== id) })),
+
+    updateTemplate: (id: string, patch: Partial<Pick<ProjectTemplate, "name" | "blurb">>) => setData((d) => ({ ...d, templates: d.templates.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+    renameDoc: (id: string, title: string) => setData((d) => ({ ...d, docs: d.docs.map((x) => (x.id === id ? { ...x, title: title.slice(0, 200) || x.title } : x)) })),
+
+    setPresence,
   };
 
-  return { ...data, me, hydrated, live: LIVE, loadError, notice, reload, ...actions };
+  /* ---------------- permissions (the database enforces the same rules) ---------------- */
+  const staff = me.role === "admin" || me.role === "member";
+  const can = (p: Permission) => me.role === "admin" || (me.role === "member" && me.permissions?.[p] !== false);
+  /** May I change this task? Members without "edit every task" only change their own. */
+  const canEditCard = (c: Card) =>
+    staff && (can("edit_all_tasks") || c.assigneeIds.includes(me.id) || c.claimedBy === me.id || c.assignedBy === me.id || (!!c.teamId && me.teamIds.includes(c.teamId)));
+
+  return { ...data, me, hydrated, live: LIVE, loadError, notice, reload, online, can, canEditCard, ...actions };
 }
 
 type Store = ReturnType<typeof useStoreValue>;

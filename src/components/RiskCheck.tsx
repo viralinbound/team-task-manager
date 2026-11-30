@@ -65,7 +65,7 @@ export function RiskCheck() {
     try {
       const res = await fetch("/api/ai/risks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ today, projects, people }) });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || "Something went wrong.");
+      if (!res.ok) throw new Error(body.error || tr("Something went wrong."));
       setResult(body);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -79,7 +79,7 @@ export function RiskCheck() {
       title={tr("AI risk check")}
       action={
         <Button size="sm" variant="outline" onClick={run} disabled={busy}>
-          <Icon name={busy ? "clock" : "sparkle"} size={14} /> {busy ? "Checking…" : result ? "Check again" : "Run check"}
+          <Icon name={busy ? "clock" : "sparkle"} size={14} /> {busy ? tr("Checking…") : result ? tr("Check again") : tr("Run check")}
         </Button>
       }
     >
@@ -94,7 +94,7 @@ export function RiskCheck() {
               {result.risks.map((r, i) => (
                 <li key={i} className="rounded-xl border border-line p-3">
                   <p className="flex items-center gap-2 text-sm font-semibold">
-                    <span className={cn("rounded px-1.5 py-px text-[10px] font-bold uppercase", r.level === "high" ? "bg-urgent text-white" : r.level === "medium" ? "bg-high-soft text-high" : "bg-sunken text-muted")}>{r.level}</span>
+                    <span className={cn("rounded px-1.5 py-px text-[10px] font-bold uppercase", r.level === "high" ? "bg-urgent text-white" : r.level === "medium" ? "bg-high-soft text-high" : "bg-sunken text-muted")}>{r.level === "high" ? tr("High") : r.level === "medium" ? tr("Medium") : tr("Low")}</span>
                     {r.title}
                   </p>
                   <p className="mt-1 text-xs text-muted">

@@ -21,6 +21,15 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
   const [changeText, setChangeText] = useState("");
   const [askChanges, setAskChanges] = useState(false);
   const [tab, setTab] = useState<"comments" | "history">("comments");
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+
+  // tell teammates which task I have open
+  const { setPresence } = s;
+  useEffect(() => {
+    if (!cardId) return;
+    setPresence({ path: window.location.pathname, cardId });
+    return () => setPresence({ path: window.location.pathname });
+  }, [cardId, setPresence]);
 
   useEffect(() => {
     if (card) {
@@ -40,7 +49,11 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
   const members = s.users.filter((u) => board?.memberIds.includes(u.id));
   const team = teamById(card.teamId);
   const done = isDone(card);
-  const canEdit = !client && s.me.role !== "viewer";
+  const canEdit = !client && s.canEditCard(card);
+  const alsoHere = Object.entries(s.online)
+    .filter(([id, p]) => id !== s.me.id && p.cardId === card.id)
+    .map(([id]) => userById(id))
+    .filter(Boolean);
   const isTeamMember = team && s.me.teamIds.includes(team.id);
   const checked = card.checklist.filter((c) => c.done).length;
   const comments = client ? card.comments.filter((c) => !c.internal) : card.comments;
@@ -65,9 +78,21 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
               </span>
             )}
           </p>
+          {alsoHere.length > 0 && (
+            <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ok">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" />
+              {tr("{names} also has this open", { names: alsoHere.map((u) => u!.name.split(" ")[0]).join(", ") })}
+            </p>
+          )}
+          {!client && !canEdit && s.me.role === "member" && (
+            <p className="mb-1.5 inline-flex items-center gap-1 rounded bg-sunken px-1.5 py-0.5 text-[11px] font-medium text-ink-soft">
+              <Icon name="lock" size={12} /> {tr("View only: this task isn't assigned to you")}
+            </p>
+          )}
           {canEdit ? (
             <input
               value={title}
+              maxLength={500}
               onChange={(e) => setTitle(e.target.value)}
               onBlur={() => title.trim() && title !== card.title && s.updateCard(card.id, { title: title.trim() }, "renamed this card")}
               className="w-full rounded-md bg-transparent font-display text-2xl leading-tight font-semibold text-ink outline-none focus:bg-canvas"
@@ -137,7 +162,7 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                 className={cn(inputCls, "resize-y leading-relaxed")}
               />
             ) : (
-              <p className="text-sm leading-relaxed whitespace-pre-wrap text-ink-soft">{card.description || "No description."}</p>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap text-ink-soft">{card.description || tr("No description.")}</p>
             )}
           </section>
 
@@ -147,7 +172,7 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                 <h3 className="text-xs font-semibold tracking-wide text-faint uppercase">{tr("Subtasks")}</h3>
                 {card.checklist.length > 0 && (
                   <span className="text-xs font-medium text-muted">
-                    {checked} of {card.checklist.length}
+                    {tr("{done} of {total}", { done: checked, total: card.checklist.length })}
                   </span>
                 )}
               </div>
@@ -156,9 +181,9 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                 {card.checklist.map((i) => {
                   const owner = userById(i.assigneeId);
                   return (
-                    <li key={i.id} className={cn("group flex items-center gap-2 rounded-lg px-2 py-1.5", canEdit && "hover:bg-canvas")}>
-                      <input type="checkbox" checked={i.done} disabled={!canEdit} onChange={() => s.toggleCheck(card.id, i.id)} className="h-4 w-4 shrink-0 accent-[var(--color-brand)]" aria-label={`Done: ${i.text}`} />
-                      <span className={cn("min-w-0 flex-1 text-sm", i.done ? "text-faint line-through" : "text-ink")}>{i.text}</span>
+                    <li key={i.id} className={cn("group flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2 py-1.5", canEdit && "hover:bg-canvas")}>
+                      <input type="checkbox" checked={i.done} disabled={!canEdit} onChange={() => s.toggleCheck(card.id, i.id)} className="h-4 w-4 shrink-0 accent-[var(--color-brand)]" aria-label={tr("Done: {task}", { task: i.text })} />
+                      <span className={cn("min-w-[9rem] flex-1 basis-[9rem] text-sm", i.done ? "text-faint line-through" : "text-ink")}>{i.text}</span>
                       {canEdit ? (
                         <>
                           <select
@@ -181,7 +206,7 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                             className={cn("h-7 w-[7.6rem] rounded-md border border-line bg-surface px-1 text-[11px]", !i.due && "text-faint")}
                             aria-label={tr("Subtask due date")}
                           />
-                          <button onClick={() => s.removeCheck(card.id, i.id)} className="rounded p-0.5 text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100" aria-label={`Remove ${i.text}`}>
+                          <button onClick={() => s.removeCheck(card.id, i.id)} className="rounded p-0.5 text-faint opacity-0 group-hover:opacity-100 hover:text-urgent focus:opacity-100" aria-label={tr("Remove {name}", { name: i.text })}>
                             <Icon name="x" size={14} />
                           </button>
                         </>
@@ -217,7 +242,7 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
 
           <Attachments card={card} canEdit={canEdit} />
 
-          {!client && (s.me.role === "admin" || s.me.role === "member") && <TimeTracker card={card} />}
+          {!client && s.can("track_time") && <TimeTracker card={card} />}
 
           <section>
             <div className="mb-3 flex gap-1 border-b border-line">
@@ -237,15 +262,51 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                 <ul className="space-y-4">
                   {comments.map((c) => {
                     const u = userById(c.userId);
+                    const mine = c.userId === s.me.id;
+                    const isEditing = editing?.id === c.id;
                     return (
-                      <li key={c.id} className="flex gap-3">
+                      <li key={c.id} className="group flex gap-3">
                         <Avatar user={u} size={30} />
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs text-muted">
+                          <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted">
                             <span className="font-semibold text-ink">{u?.name}</span> · {timeAgo(c.at)}
-                            {c.internal && <span className="ml-2 rounded bg-high-soft px-1.5 py-0.5 font-semibold text-high">{tr("Internal")}</span>}
+                            {c.editedAt && <span className="text-faint">· {tr("edited")}</span>}
+                            {c.internal && <span className="ml-1 rounded bg-high-soft px-1.5 py-0.5 font-semibold text-high">{tr("Internal")}</span>}
+                            {(mine || s.me.role === "admin") && !isEditing && (
+                              <span className="ml-auto flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                                {mine && (
+                                  <button onClick={() => setEditing({ id: c.id, text: c.text })} className="rounded p-1 text-faint hover:bg-sunken hover:text-ink" aria-label={tr("Edit comment")}>
+                                    <Icon name="edit" size={13} />
+                                  </button>
+                                )}
+                                <button onClick={() => confirm(tr("Delete this comment?")) && s.deleteComment(card.id, c.id)} className="rounded p-1 text-faint hover:bg-sunken hover:text-urgent" aria-label={tr("Delete comment")}>
+                                  <Icon name="trash" size={13} />
+                                </button>
+                              </span>
+                            )}
                           </p>
-                          <p className={cn("mt-1 rounded-lg px-3 py-2 text-sm leading-relaxed", c.internal ? "bg-high-soft/60" : "bg-canvas")}>{c.text}</p>
+                          {isEditing ? (
+                            <form
+                              className="mt-1"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                if (editing.text.trim()) s.editComment(card.id, c.id, editing.text.trim());
+                                setEditing(null);
+                              }}
+                            >
+                              <textarea autoFocus value={editing.text} maxLength={10000} onChange={(e) => setEditing({ id: c.id, text: e.target.value })} rows={2} className={inputCls} />
+                              <div className="mt-1.5 flex gap-1.5">
+                                <Button size="sm" type="submit" disabled={!editing.text.trim()}>
+                                  {tr("Save")}
+                                </Button>
+                                <Button size="sm" variant="ghost" type="button" onClick={() => setEditing(null)}>
+                                  {tr("Cancel")}
+                                </Button>
+                              </div>
+                            </form>
+                          ) : (
+                            <p className={cn("mt-1 rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap", c.internal ? "bg-high-soft/60" : "bg-canvas")}>{c.text}</p>
+                          )}
                         </div>
                       </li>
                     );
@@ -264,7 +325,7 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                   >
                     <Avatar user={s.me} size={30} />
                     <div className="flex-1">
-                      <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder={client ? "Write a message to the team…" : "Write a comment… use @Name to mention"} className={inputCls} />
+                      <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} maxLength={10000} placeholder={client ? tr("Write a message to the team…") : tr("Write a comment… use @Name to mention")} className={inputCls} />
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <Button size="sm" type="submit" disabled={!comment.trim()}>
                           {tr("Comment")}
@@ -332,7 +393,7 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                     <Avatar user={u} size={24} />
                     <span className="flex-1 truncate">{u?.name}</span>
                     {canEdit && (
-                      <button onClick={() => s.setAssignees(card.id, card.assigneeIds.filter((x) => x !== id))} className="rounded p-0.5 text-faint hover:text-urgent" aria-label={`Remove ${u?.name}`}>
+                      <button onClick={() => s.setAssignees(card.id, card.assigneeIds.filter((x) => x !== id))} className="rounded p-0.5 text-faint hover:text-urgent" aria-label={tr("Remove {name}", { name: u?.name ?? "" })}>
                         <Icon name="x" size={14} />
                       </button>
                     )}
@@ -382,7 +443,7 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                       {tr("Claim this task")}
                     </Button>
                   ) : (
-                    <p className="text-xs font-medium text-high">Waiting for a {team.name} member to claim</p>
+                    <p className="text-xs font-medium text-high">{tr("Waiting for a {team} member to claim", { team: team.name })}</p>
                   )}
                 </div>
               )}
@@ -415,12 +476,18 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                 <option value="weekly">{tr("Every week")}</option>
                 <option value="monthly">{tr("Every month")}</option>
               </select>
-              {card.repeat && <p className="mt-1.5 text-[11px] text-muted">When this is done, the next one is created automatically{card.due ? ` (due ${new Date(`${nextDue(card.due, card.repeat)}T00:00:00`).toLocaleDateString(loc(), { day: "numeric", month: "short" })})` : ""}.</p>}
+              {card.repeat && (
+                <p className="mt-1.5 text-[11px] text-muted">
+                  {card.due
+                    ? tr("When this is done, the next one is created automatically (due {date}).", { date: new Date(nextDue(card.due, card.repeat) + "T00:00:00").toLocaleDateString(loc(), { day: "numeric", month: "short" }) })
+                    : tr("When this is done, the next one is created automatically.")}
+                </p>
+              )}
             </Side>
           ) : (
             card.repeat && (
               <Side label={tr("Repeat")}>
-                <p className="text-sm capitalize">{card.repeat}</p>
+                <p className="text-sm">{tr(card.repeat === "daily" ? "Every day" : card.repeat === "weekly" ? "Every week" : "Every month")}</p>
               </Side>
             )
           )}
@@ -474,7 +541,12 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
           )}
 
           {canEdit && (
-            <div className="border-t border-line pt-4">
+            <div className="space-y-0.5 border-t border-line pt-4">
+              {s.can("create_tasks") && (
+                <Button variant="ghost" size="sm" className="w-full justify-start text-muted" onClick={() => s.duplicateCard(card.id)}>
+                  <Icon name="copy" size={16} /> {tr("Make a copy")}
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -484,8 +556,22 @@ export function CardModal({ cardId, onClose, client }: { cardId: string | null; 
                   onClose();
                 }}
               >
-                <Icon name="archive" size={16} /> {card.archived ? tr("Restore card") : "Archive card"}
+                <Icon name="archive" size={16} /> {card.archived ? tr("Restore card") : tr("Archive card")}
               </Button>
+              {s.can("delete_tasks") && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start text-urgent hover:bg-urgent-soft"
+                  onClick={() => {
+                    if (!confirm(tr("Delete “{title}” for good? Its comments and time entries go too. This can't be undone.", { title: card.title }))) return;
+                    s.deleteCard(card.id);
+                    onClose();
+                  }}
+                >
+                  <Icon name="trash" size={16} /> {tr("Delete task")}
+                </Button>
+              )}
             </div>
           )}
         </aside>
@@ -533,7 +619,7 @@ function SmartAssign({ cardId }: { cardId: string }) {
       const title = u.title.toLowerCase();
       const skill = labelWords.some((w) => (KEYWORDS[w] ?? [w]).some((k) => title.includes(k)));
       const score = open.length + overdue * 2 - (onTeam ? 4 : 0) - (skill ? 3 : 0) + (u.role === "admin" ? 2 : 0);
-      const why = [onTeam && `${teamById(card.teamId)?.name} team`, skill && "matching skills", `${open.length} open task${open.length === 1 ? "" : "s"}`].filter(Boolean).join(", ");
+      const why = [onTeam && tr("{team} team", { team: teamById(card.teamId)?.name ?? "" }), skill && tr("matching skills"), tr(open.length === 1 ? "{n} open task" : "{n} open tasks", { n: open.length })].filter(Boolean).join(", ");
       return { u, score, why };
     })
     .sort((a, b) => a.score - b.score);
@@ -548,7 +634,7 @@ function SmartAssign({ cardId }: { cardId: string }) {
     >
       <Icon name="sparkle" size={14} className="shrink-0 text-brand" />
       <span className="min-w-0">
-        <span className="block font-semibold">Suggest: {best.u.name.split(" ")[0]}</span>
+        <span className="block font-semibold">{tr("Suggest: {name}", { name: best.u.name.split(" ")[0] })}</span>
         <span className="block truncate text-muted">{best.why}</span>
       </span>
     </button>
